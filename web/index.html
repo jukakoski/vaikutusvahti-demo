@@ -1,19 +1,110 @@
 <!doctype html>
-<html lang="fi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self'; img-src 'self'; base-uri 'none'; form-action 'none'">
-<title>Vaikutusvahti | DPIA:n lähtötiedot</title><link rel="stylesheet" href="./style.css"><script type="module" src="./app.js"></script></head><body>
-<header><div class="bar"><span class="wordmark">Vaikutusvahti</span><span class="demo">Synteettinen demo</span></div></header>
-<main>
-<section class="intro"><div><p class="kicker">Tietosuojan vaikutustenarviointi</p><h1>Lähtötietojen tarkastus</h1><p>Selvitä, mitä tilavarausten lokista tiedetään ja mitä pitää vielä kysyä. Kirjaa lopuksi oma jatkotoimesi.</p></div></section>
-<div class="layout"><aside><h2>Tapaus</h2><label for="case">Valitse aineisto</label><select id="case"><option value="open">Puutteellinen luonnos</option><option value="documented">Täydennetty luonnos</option></select>
-<h3>Tilavarausten muutosloki</h3><p>Varaamon ylläpitäjä selvittää muutoksia vaihtuvan tunnisteen avulla. Molemmat aineistot ovat kuvitteellisia.</p>
-<hr><span class="minor">Tarkastuksen tila</span><p id="count" class="count"></p><span class="minor">kuvattua lähtötietoa</span><hr><p id="mode"></p>
-</aside><div class="work"><section><h2>Aineiston näyttö</h2><p>Vertaa kirjauksia alkuperäiseen kuvaukseen. Artiklamerkintä viittaa GDPR:n 35 artiklan 7 kohtaan.</p><div id="findings"></div></section>
-<section class="card"><h2>Seuraavat kysymykset</h2><p id="method"></p><ul id="questions"></ul><button id="suggest" hidden>Pyydä mallin priorisointi</button><p role="status" id="suggest-status"></p></section>
-<section class="card"><h2>Ihmisen arvio</h2><p>Kirjaa harjoituksen jatkotoimi. Oikeudellinen hyväksyntä kuuluu rekisterinpitäjälle erillisessä prosessissa.</p>
-<form id="review"><label for="role">Arvioijan rooli</label><select id="role"><option>Prosessivastaava</option><option>Tietosuoja-asiantuntija</option></select>
-<label for="action">Jatkotoimi</label><select id="action"><option value="clarify">Pyydä täydennystä</option><option value="forward">Siirrä asiantuntijan jatkoarvioon</option></select>
-<label for="reason">Perustelu</label><textarea id="reason" required minlength="12" maxlength="400" rows="3" placeholder="Kirjaa synteettisen tapauksen perustelu."></textarea>
-<button type="submit">Kirjaa arvio</button><p role="status" id="saved"></p></form></section>
-<section class="card"><h2>Tapahtumahistoria</h2><p>Historia säilyy välilehden muistissa. Tallenna se tarvittaessa ennen sivun sulkemista.</p><ol id="audit"></ol><button id="download">Lataa historia JSON-tiedostona</button></section>
-</div></div></main><footer>Vaikutusvahti · Harjoitusympäristö</footer></body></html>
+<html lang="fi">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self'; img-src 'self'; base-uri 'none'; form-action 'none'"
+    />
+    <title>Vaikutusvahti | DPIA:n lähtötiedot</title>
+    <link rel="stylesheet" href="./style.css" />
+    <script type="module" src="./app.js"></script>
+  </head>
+  <body>
+    <header>
+      <div class="bar">
+        <span class="wordmark">Vaikutusvahti</span><span class="demo">Synteettinen demo</span>
+      </div>
+    </header>
+    <main>
+      <section class="intro">
+        <div>
+          <p class="kicker">Tietosuojan vaikutustenarviointi</p>
+          <h1>Lähtötietojen tarkastus</h1>
+          <p>
+            Selvitä, mitä tilavarausten lokista tiedetään ja mitä pitää vielä kysyä. Kirjaa lopuksi
+            oma jatkotoimesi.
+          </p>
+        </div>
+      </section>
+      <div class="layout">
+        <aside>
+          <h2>Tapaus</h2>
+          <label for="case">Valitse aineisto</label
+          ><select id="case">
+            <option value="open">Puutteellinen luonnos</option>
+            <option value="documented">Täydennetty luonnos</option>
+          </select>
+          <h3>Tilavarausten muutosloki</h3>
+          <p>
+            Varaamon ylläpitäjä selvittää muutoksia vaihtuvan tunnisteen avulla. Molemmat aineistot
+            ovat kuvitteellisia.
+          </p>
+          <hr />
+          <span class="minor">Tarkastuksen tila</span>
+          <p id="count" class="count"></p>
+          <span class="minor">kuvattua lähtötietoa</span>
+          <hr />
+          <p id="mode"></p>
+        </aside>
+        <div class="work">
+          <section>
+            <h2>Aineiston näyttö</h2>
+            <p>
+              Vertaa kirjauksia alkuperäiseen kuvaukseen. Artiklamerkintä viittaa GDPR:n 35 artiklan
+              7 kohtaan.
+            </p>
+            <div id="findings"></div>
+          </section>
+          <section class="card">
+            <h2>Seuraavat kysymykset</h2>
+            <p id="method"></p>
+            <ul id="questions"></ul>
+            <button id="suggest" hidden>Pyydä mallin priorisointi</button>
+            <p role="status" id="suggest-status"></p>
+          </section>
+          <section class="card">
+            <h2>Ihmisen arvio</h2>
+            <p>
+              Kirjaa harjoituksen jatkotoimi. Oikeudellinen hyväksyntä kuuluu rekisterinpitäjälle
+              erillisessä prosessissa.
+            </p>
+            <form id="review">
+              <label for="role">Arvioijan rooli</label
+              ><select id="role">
+                <option>Prosessivastaava</option>
+                <option>Tietosuoja-asiantuntija</option>
+              </select>
+              <label for="action">Jatkotoimi</label
+              ><select id="action">
+                <option value="clarify">Pyydä täydennystä</option>
+                <option value="forward">Siirrä asiantuntijan jatkoarvioon</option>
+              </select>
+              <label for="reason">Perustelu</label
+              ><textarea
+                id="reason"
+                required
+                minlength="12"
+                maxlength="400"
+                rows="3"
+                placeholder="Kirjaa synteettisen tapauksen perustelu."
+              ></textarea>
+              <button type="submit">Kirjaa arvio</button>
+              <p role="status" id="saved"></p>
+            </form>
+          </section>
+          <section class="card">
+            <h2>Tapahtumahistoria</h2>
+            <p>
+              Historia säilyy välilehden muistissa. Tallenna se tarvittaessa ennen sivun sulkemista.
+            </p>
+            <ol id="audit"></ol>
+            <button id="download">Lataa historia JSON-tiedostona</button>
+          </section>
+        </div>
+      </div>
+    </main>
+    <footer>Vaikutusvahti · Harjoitusympäristö</footer>
+  </body>
+</html>
