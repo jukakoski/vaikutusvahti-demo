@@ -1,0 +1,30 @@
+rules:
+  - id: no-html-injection
+    message: Render text and evidence using textContent.
+    languages: [javascript, typescript]
+    severity: ERROR
+    pattern-either:
+      - pattern: $EL.innerHTML = $VALUE
+      - pattern: $EL.outerHTML = $VALUE
+      - pattern: $EL.insertAdjacentHTML(...)
+      - pattern: document.write(...)
+  - id: no-runtime-code
+    message: Dynamic code execution is unnecessary in this application.
+    languages: [javascript, typescript]
+    severity: ERROR
+    pattern-either:
+      - pattern: eval(...)
+      - pattern: new Function(...)
+  - id: no-config-logging
+    message: Keep credentials and provider request bodies out of logs.
+    languages: [javascript, typescript]
+    severity: ERROR
+    pattern-either:
+      - pattern: console.$METHOD(..., process.env, ...)
+      - pattern: console.$METHOD(..., process.env.VV_API_KEY, ...)
+      - pattern: console.$METHOD(..., $CONFIG.key, ...)
+  - id: no-transport-tls-bypass
+    message: Require peer certificate verification.
+    languages: [javascript, typescript]
+    severity: ERROR
+    pattern: '{..., rejectUnauthorized: false, ...}'
