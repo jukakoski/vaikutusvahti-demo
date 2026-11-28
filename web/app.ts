@@ -50,6 +50,7 @@ function render() {
     const labels = { missing: 'Puuttuu', uncertain: 'Epävarma', documented: 'Kuvattu' }
     head.append(node('span', labels[f.status], 'status ' + f.status))
     box.append(head, node('p', f.text), node('p', f.source + ' · GDPR ' + f.article, 'source'))
+    if (f.status !== 'documented') box.append(node('p', f.question, 'question'))
     return box
   })
   element('findings').replaceChildren(...details)
@@ -73,6 +74,12 @@ function render() {
   )
 }
 cases.addEventListener('change', render)
+reason.addEventListener('input', () => {
+  element('saved').textContent = ''
+})
+reason.addEventListener('invalid', () => {
+  element('saved').textContent = 'Arvio jäi kirjaamatta. Anna 12–400 merkin perustelu.'
+})
 element<HTMLFormElement>('review').addEventListener('submit', (e) => {
   e.preventDefault()
   try {

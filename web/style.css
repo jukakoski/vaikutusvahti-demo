@@ -1,8 +1,8 @@
 :root {
   color-scheme: light;
   font-family: Inter, Arial, sans-serif;
-  color: #172e33;
-  background: #f5f6f1;
+  color: #182333;
+  background: #f6f8fc;
   line-height: 1.55;
 }
 * {
@@ -12,7 +12,7 @@ body {
   margin: 0;
 }
 header {
-  background: #173f42;
+  background: #25365e;
   color: #fff;
 }
 .bar,
@@ -34,18 +34,18 @@ footer {
 }
 .demo {
   font-size: 0.88rem;
-  color: #d3e8de;
+  color: #e3ebf6;
 }
 .intro {
   padding: 3.1rem 0 1.75rem;
-  border-bottom: 1px solid #cad6cf;
+  border-bottom: 1px solid #cbd5e3;
 }
 .kicker,
 .minor {
   font-weight: bold;
   font-size: 0.8rem;
   letter-spacing: 0.04em;
-  color: #3f6258;
+  color: #394b70;
 }
 .kicker {
   text-transform: uppercase;
@@ -55,17 +55,17 @@ main {
   padding: 0 2rem;
 }
 .intro h1 {
-  font-family: Georgia, serif;
+  color: #394b85;
   font-size: clamp(2.4rem, 6vw, 4.45rem);
   line-height: 1.07;
-  font-weight: 500;
+  font-weight: 700;
   letter-spacing: -0.055em;
   margin: 0.4rem 0;
 }
 .intro p:last-child {
   max-width: 43rem;
   font-size: 1.05rem;
-  color: #41555a;
+  color: #3c4a62;
 }
 .layout {
   display: grid;
@@ -75,8 +75,8 @@ main {
 }
 aside {
   align-self: start;
-  background: #e5eee7;
-  border: 1px solid #c6d5cb;
+  background: #e3ebf6;
+  border: 1px solid #c4d0e1;
   border-radius: 8px;
   padding: 1.3rem;
 }
@@ -99,14 +99,15 @@ aside p {
   font-size: 0.94rem;
 }
 .count {
-  font-family: Georgia, serif;
+  color: #394b85;
+  font-variant-numeric: tabular-nums;
   font-size: 2.9rem;
   line-height: 1;
   margin: 0.35rem 0;
 }
 hr {
   border: 0;
-  border-top: 1px solid #b9cabe;
+  border-top: 1px solid #b2c1d6;
   margin: 1.3rem 0;
 }
 .work > section {
@@ -114,7 +115,7 @@ hr {
 }
 .finding,
 .card {
-  border: 1px solid #c9d5cc;
+  border: 1px solid #c7d1e0;
   background: #fff;
   border-radius: 8px;
 }
@@ -133,19 +134,23 @@ hr {
 .status {
   display: inline-block;
   float: right;
-  font-size: 0.76rem;
+  font-size: 0.85rem;
   border-radius: 4px;
   padding: 0.15rem 0.55rem;
-  background: #edf2ed;
-  color: #294e3e;
+  background: #edf1f8;
+  color: #394b70;
 }
 .missing,
 .uncertain {
   color: #693e06;
   background: #fbebc8;
 }
+.finding .question {
+  font-weight: 600;
+  color: #334575;
+}
 .source {
-  color: #405b52;
+  color: #455673;
   font-size: 0.88rem;
 }
 .card {
@@ -174,7 +179,7 @@ label {
 select,
 textarea {
   font: inherit;
-  border: 1px solid #718880;
+  border: 1px solid #6b7c99;
   background: #fff;
   color: inherit;
   border-radius: 4px;
@@ -189,7 +194,7 @@ textarea {
 button {
   font: inherit;
   font-weight: 650;
-  background: #1e5551;
+  background: #394b85;
   color: #fff;
   border: 0;
   border-radius: 5px;
@@ -201,7 +206,7 @@ button:disabled {
   opacity: 0.65;
 }
 button:hover {
-  background: #173e3c;
+  background: #283864;
 }
 :focus-visible {
   outline: 3px solid #994c00;
@@ -209,8 +214,8 @@ button:hover {
 }
 footer {
   padding: 1rem 2rem 2rem;
-  border-top: 1px solid #cbd6ce;
-  color: #43594e;
+  border-top: 1px solid #c8d3e1;
+  color: #44546a;
 }
 #audit {
   overflow-wrap: anywhere;
