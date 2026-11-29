@@ -130,9 +130,8 @@ test('AI usage includes both the tool request and final answer, and omits absent
   const idea = { human_review: false }
   const rows = assess(idea, 'intake')
   const input = modelInput(idea, rows)
-  assert.equal(input.fieldStates.human_review, 'no')
-  assert.equal(input.fieldStates.retention, 'missing')
-  assert.deepEqual(input.flags, { human_review: false })
+  assert.equal(input.fieldStates['Ihmisen tarkastus'], 'Ei')
+  assert.equal(input.fieldStates['Säilytys ja poisto'], 'Ei annettu')
   assert.equal(
     input.findings.some((r) => r.id === 'field-purpose'),
     false,
@@ -312,17 +311,17 @@ test('Lapsihavainto ei oikeuta ratkaisemaan DPIA-velvollisuutta yksinään', () 
 
 test('Kohdennetut havainnot säilyvät rinnakkain ja säilytyskuvauksen tila välittyy ilman tekstiä', () => {
   for (const [retention, state] of [
-    [undefined, 'missing'],
-    ['Selvitetään', 'uncertain'],
-    ['PRIVATE-RETENTION', 'described'],
+    [undefined, 'Ei annettu'],
+    ['Selvitetään', 'Ilmoitettu avoimeksi'],
+    ['PRIVATE-RETENTION', 'Kuvattu'],
   ] as const) {
     const idea = { retention, training_use: true, vulnerable_data_subjects: true }
     const input = modelInput(idea, assess(idea, 'intake'))
-    assert.equal(input.fieldStates.retention, state)
+    assert.equal(input.fieldStates['Säilytys ja poisto'], state)
     assert.ok(input.findings.some((r) => r.id === 'training'))
-    assert.ok(input.attention.some((r) => r.field === 'vulnerable_data_subjects'))
-    assert.equal(input.findings.some((r) => r.id === 'field-retention'), state !== 'described')
-    if (state === 'missing') assert.ok(input.law.some((r) => r.id === 'retention'))
+    assert.ok(input.attention.some((r) => r.field === 'Haavoittuvassa asemassa olevia'))
+    assert.equal(input.findings.some((r) => r.id === 'field-retention'), state !== 'Kuvattu')
+    if (state === 'Ei annettu') assert.ok(input.law.some((r) => r.id === 'retention'))
     assert.ok(!JSON.stringify(input).includes('PRIVATE-RETENTION'))
   }
 })
@@ -337,4 +336,31 @@ test('Palvelimen päättelytaso välittyy mallikutsuun ja tuntematon arvo hylät
     assert.equal(body.provider.allow_fallbacks, false)
     return Response.json({})
   })(medium.base + '/chat/completions', { body: JSON.stringify({ model: haiku }) })
+})
+
+test('Hylätty viite korjataan kerran samoilla ehdoilla ja toistuva virhe pysäyttää arvion', async () => {
+  for (const correct of [true, false]) {
+    let calls = 0
+    const flow = buildWorkflow(config, [], async () => {
+      calls++
+      const content = JSON.stringify({
+        source: calls === 2 && correct ? 'dpia' : 'unavailable',
+        analysis: 'Käsittelyn laajuus ja tarkoitus on arvioitava yhdessä.',
+        question: 'Miten rekisterinpitäjä arvioi käsittelyn laajuutta?',
+      })
+      return Response.json({
+        id: 'fixture',
+        model: haiku,
+        created: 1,
+        choices: [{ index: 0, message: { role: 'assistant', content }, finish_reason: 'stop' }],
+        usage: { prompt_tokens: 10, completion_tokens: 5 },
+      })
+    })
+    const run = await (await flow.createRun()).start({
+      inputData: { idea: examples[0], stage: 'screen', useAI: true },
+    })
+    assert.equal(calls, 2)
+    assert.equal(run.status, correct ? 'success' : 'failed')
+    if (run.status === 'success') assert.deepEqual(run.result.ai?.usage, { input: 20, output: 10 })
+  }
 })

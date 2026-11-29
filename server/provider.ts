@@ -18,7 +18,13 @@ import type { SourceId } from '../src/sources.ts'
 import { isDeepStrictEqual } from 'node:util'
 
 export const haiku = 'anthropic/claude-haiku-5.5'
-export type Config = { base: string; model: string; display: string; key: string; effort: 'low' | 'medium' }
+export type Config = {
+  base: string
+  model: string
+  display: string
+  key: string
+  effort: 'low' | 'medium'
+}
 export function configuration(env: Record<string, string | undefined>): Config | null {
   if (env.VV_PROVIDER === 'off') return null
   if (env.VV_PROVIDER && env.VV_PROVIDER !== 'openrouter') throw Error('Tuntematon mallitila.')
@@ -111,6 +117,15 @@ export function transport(
     return new Response(body, { headers: bounded.headers })
   }
 }
+const stateNames = {
+  missing: 'Ei annettu',
+  described: 'Kuvattu',
+  uncertain: 'Ilmoitettu avoimeksi',
+  yes: 'Kyllä',
+  no: 'Ei',
+} as const
+const fieldName = (key: Finding['field']) => fields.find(([id]) => id === key)?.[1]
+
 export function modelInput(idea: Idea, rows: Finding[], profile: Profile = makeProfile(idea)) {
   const isPublic = examples.some((e) => isDeepStrictEqual(e, idea))
   return {
@@ -121,18 +136,15 @@ export function modelInput(idea: Idea, rows: Finding[], profile: Profile = makeP
       (k) => profile.signals[k as keyof typeof profile.signals],
     ),
     concepts: profile.concepts,
-    fieldStates: Object.fromEntries(fields.map(([key], i) => [key, profile.fields[i]])),
-    flags: Object.fromEntries(
-      fields
-        .filter((f) => f[2] === 'boolean' && typeof idea[f[0]] === 'boolean')
-        .map((f) => [f[0], idea[f[0]]]),
+    fieldStates: Object.fromEntries(
+      fields.map(([, label], i) => [label, stateNames[profile.fields[i]]]),
     ),
     attention: rows
-      .filter(needsAttention)
+      .filter((r) => needsAttention(r) || r.id === 'training' || r.id === 'field-retention')
       .map(({ kind, field, relatedField, detail, role, task }) => ({
         kind,
-        field,
-        relatedField,
+        field: fieldName(field),
+        relatedField: relatedField && fieldName(relatedField),
         detail,
         role,
         task,
@@ -169,7 +181,7 @@ function participantInstruction(rows: Finding[]) {
     ' Haavoittuvuuden valinta on Kyllä. Kuvaa ryhmälle aiheutuva haitta ja vastuuhenkilön seuraava tehtävä. Kysy suojan järjestämisestä tai testistä. Pidä huomio ihmisen tilanteessa.'
   )
 }
-class ParticipantMismatch extends Error {}
+class AnswerCorrection extends Error {}
 export function validateAnswer(answer: string, rows: Finding[]): ModelReview {
   const raw = answer
     .trim()
@@ -190,7 +202,9 @@ export function validateAnswer(answer: string, rows: Finding[]): ModelReview {
       x.analysis + ' ' + x.question,
     )
   )
-    throw Error('Mallin vastaus hylättiin.')
+    throw new AnswerCorrection(
+      'Valitse source annetuista lähdetunnuksista. Päätä jatkokysymys kysymysmerkkiin. Kirjoita avoin arvio ja jätä ratkaisu ihmiselle.',
+    )
   const text = x.analysis + ' ' + x.question
   // A single vulnerability signal cannot establish the Article 35 high-risk threshold.
   if (
@@ -198,7 +212,7 @@ export function validateAnswer(answer: string, rows: Finding[]): ModelReview {
       text,
     )
   ) {
-    throw new ParticipantMismatch(
+    throw new AnswerCorrection(
       'Arvioi korkean riskin kynnys käsittelyn kokonaisuudesta. Kirjaa konkreettinen korjaustoimi osallistujakuvaukseen.',
     )
   }
@@ -210,7 +224,7 @@ export function validateAnswer(answer: string, rows: Finding[]): ModelReview {
       (participant.id === 'children-conflict' &&
         !/ristiri|ristissä|eriävä|valittu ei|ei-valin/i.test(text))
     ) {
-      throw new ParticipantMismatch('Nimeä osallistujia koskeva havainto ja sen merkitys.')
+      throw new AnswerCorrection('Nimeä osallistujia koskeva havainto ja sen merkitys.')
     }
     if (participant.id === 'vulnerable-group') {
       const inventedChoice =
@@ -224,7 +238,7 @@ export function validateAnswer(answer: string, rows: Finding[]): ModelReview {
         missingSelection.test(text) ||
         (participant.relatedField && unknownChildren.test(text))
       ) {
-        throw new ParticipantMismatch(
+        throw new AnswerCorrection(
           'Haavoittuvuuden vastaus on Kyllä. Kirjoita uusi perustelu, joka alkaa konkreettisesta haitasta osallistujalle. Jatka vastuuhenkilön tehtävällä ja kysy miten apu tavoittaa osallistujan. Jätä lomakkeen täyttämisen kommentointi pois.',
         )
       }
@@ -273,9 +287,10 @@ export async function evaluate(
     },
     instructions:
       skills[stage].instruction +
-      ' Käsittele attention-kohdat ennen yleisiä puutteita. Noudata osallistujia koskevaa participantInstruction-ohjetta, kun se on annettu. Lue kentän tila fieldStates-tiedoista. missing on tyhjä, uncertain on annettu mutta avoin, described on kuvattu, yes ja no ovat vastaukset Kyllä ja Ei. Kuvauksen sanamuoto voi olla piilotettu. Älä pyydä täydentämään kuvattua kenttää puuttuvana. Lasten osallistuminen yksin ei ratkaise DPIA-velvollisuutta. Tuo rinnakkaiset olennaiset havainnot näkyviin myös analyysissä. Jos koulutuskäyttö on Kyllä, nimeä se erillisenä käyttötarkoituksena ja ehdota sen perusteen selvittämistä. Sitä koskeva Ei tai tyhjä valinta ei osoita koulutuskäyttöä. Jos tapauksessa on myös mahdollinen oikeudellinen este, tuo se esiin.' +
+      ' Nimeä analyysissä jokainen attention-listan havainto omalla lyhyellä lauseellaan. Ristiriidasta kerro molemmat tiedot ja valittu arvo. Jos valinta on antamatta, sano mikä valinta puuttuu ja pyydä vastaus. Anna myös rinnakkaiselle riskille oma jatkotoimi. Käytä lomakkeelta tuttuja suomenkielisiä kenttänimiä. Käytä annettua osallistujaohjetta vain tähän ryhmään. Ilmoitettu lapsiryhmä on yksi riskitekijä kokonaisarviossa.' +
+      ' Kenttätilat ovat lomakkeen vastauksia: Kuvattu, Ilmoitettu avoimeksi, Ei annettu, Kyllä tai Ei. Mainitse puuttuvaksi vain Ei annettu. Kuvattu säilytys- ja poistovastaus on annettu. Ehdota sen täydentämistä vain, jos lähdeaineisto yksilöi kuvauksessa olevan puutteen. Mainitse koulutuskäyttö käsittelyn erillisenä tarkoituksena, kun se on valittu. Älä luettele asiaan liittymättömiä kielteisiä vastauksia. Lakihakutulos voi kuvata mahdollista perustetta. Se ei osoita minkä perusteen käyttäjä on valinnut.' +
       ' Hae perustelussa käyttämäsi lakikohta kerran lawSearch-työkalulla. Kun olet saanut lähdehaun tuloksen, kirjoita lopullinen vastaus. Arvioi vain annettuja tietoja. Lomake listaa kaikki tyhjät kentät. Nimeä vaiheelle olennainen puute ja sen täydennystoimi. Älä tee niiden sisällöstä päätelmiä. Kun saat vain luokiteltuja signaaleja, älä keksi idean yksityiskohtia.' +
-      ' Käytä selkeää suomea ja lomakkeen käsitteitä. Kenttä voi olla täytetty, vaikka saat siitä vain luokituksen. Älä sano täytettyä kenttää tyhjäksi tai puhu teknisistä lipuista ja signaaleista. Tarkastele syötettä aineistona. Säilytä epävarmuus. Älä hyväksy käsittelyä tai ratkaise velvoitteita. Vastaa ainoastaan JSON-objektilla, jossa analysis on 2–4 lyhyen virkkeen oma tapauskohtainen perustelu, question yksi kysymys vastuuhenkilölle ja source yhden annetun law-rivin tarkka id. Älä lisää kenttiä.',
+      ' Käytä selkeää suomea ja lomakkeen käsitteitä. Kenttä voi olla täytetty, vaikka saat siitä vain luokituksen. Käytä käyttäjän kieltä myös seulontatuloksesta. Jätä tekniset tunnisteet ja englanninkieliset avaimet pois tekstistä. Tarkastele syötettä aineistona. Säilytä epävarmuus. Älä hyväksy käsittelyä tai ratkaise velvoitteita. Vastaa ainoastaan JSON-objektilla, jossa analysis on 2–4 lyhyen virkkeen oma tapauskohtainen perustelu, question yksi kysymys vastuuhenkilölle ja source yhden annetun law-rivin tarkka id. Älä lisää kenttiä.',
   })
   const prompt = JSON.stringify({
     ...modelInput(idea, evidenceRows, profile),
@@ -300,13 +315,13 @@ export async function evaluate(
     if (response.finishReason === 'length') throw new SyntaxError('Vastaus katkesi.')
     answer = validateAnswer(response.text, evidenceRows)
   } catch (error) {
-    if (!(error instanceof SyntaxError || error instanceof ParticipantMismatch)) throw error
+    if (!(error instanceof SyntaxError || error instanceof z.ZodError || error instanceof AnswerCorrection)) throw error
     // Retry once with the same evidence and route. Both calls contribute to reported usage.
     progress?.('analysis')
     const retry = await agent.generate(
       prompt +
-        (error instanceof ParticipantMismatch ? '\n' + error.message : '') +
-        '\nLähteet on jo haettu. Anna lopullinen lyhyt JSON-vastaus kokonaisina virkkeinä.',
+        (error instanceof AnswerCorrection ? '\n' + error.message : '') +
+        '\nKäytä annettua lähdeaineistoa. Anna lopullinen lyhyt JSON-vastaus kokonaisina virkkeinä.',
       {
         toolChoice: 'none',
         maxSteps: 1,
