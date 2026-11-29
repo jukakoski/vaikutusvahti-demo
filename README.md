@@ -23,7 +23,7 @@ Avaa sovellus ja kirjaudu demon salasanalla. [vaikutusvahti.aisoft.fi](https://v
 
 ## Tekninen kuvaus
 
-UpCloudissa React-työpöytä näyttää sääntöjen tunnistamat havainnot, mallin kirjoittaman perustelun ja tarkentavan kysymyksen. Paikallisessa versiossa arvioinnin hoitaa oman koneen Node.js-palvelin, joka voi hakea lähteitä myös paikallisista PDF-liitteistä. [Paikallinen käynnistys](#paikallinen-täysi-versio) · [CI/CD ja julkaisun tarkistukset](#cicd-ja-julkaisun-tarkistukset)
+UpCloudissa React-frameworkilla toteutettu työpöytä näyttää sääntöjen tunnistamat havainnot, mallin kirjoittaman perustelun ja tarkentavan kysymyksen. Paikallisessa versiossa arvioinnin hoitaa oman koneen Node.js-palvelin, joka voi hakea lähteitä myös paikallisista PDF-liitteistä. [Paikallinen käynnistys](#paikallinen-täysi-versio) · [CI/CD ja julkaisun tarkistukset](#cicd-ja-julkaisun-tarkistukset)
 
 ### UpCloudin arkkitehtuuri ja tietovirrat
 
@@ -134,11 +134,11 @@ flowchart TB
     registry --> watch["UpCloudin Watchtower hakee muuttuneet kuvat"]
 ```
 
-| Vaihe | Mitä tarkistetaan ennen etenemistä |
-|---|---|
-| Laatu | ESLint, TypeScript, yksikkötestit ja MCP–RAG-integraatiotesti. Kaikki kolme Next.js-versiota rakennetaan. Playwright testaa Chromiumissa muun muassa kirjautumisen, tuonnin, mobiilinäkymän ja Pages-version toiminnan. Mallireitti testataan simuloiduilla vastauksilla. |
-| Tietoturva | `npm audit` tarkistaa sovelluksen ja MCP:n riippuvuudet. Vähintään korkean vakavuuden löydös pysäyttää ajon. Semgrep etsii projektin säännöillä muun muassa vaarallista HTML:n käsittelyä ja avainten päätymistä selainkoodiin. Gitleaks tarkistaa sekä Git-historian että rakennetun Pages-sivuston sisällön (`dist/`). [Semgrep-säännöt](.semgrep.yml) |
-| Konttien koekäyttö | Actions käynnistää `web`-, `rag`- ja `mcp`-kuvat, tarkistaa niiden terveysreitit ja varmistaa, että indeksissä on lähteitä ja kirjautumissivu aukeaa. Tunnistettu `law_lookup`-kutsu kulkee web-kontin kautta MCP:lle ja RAG:lle. Testi edellyttää, että vastauksesta löytyy GDPR:n 35 artiklan linkki. |
+| Vaihe              | Mitä tarkistetaan ennen etenemistä                                                                                                                                                                                                                                                                                                                       |
+| ------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Laatu              | ESLint, TypeScript, yksikkötestit ja MCP–RAG-integraatiotesti. Kaikki kolme Next.js-versiota rakennetaan. Playwright testaa Chromiumissa muun muassa kirjautumisen, tuonnin, mobiilinäkymän ja Pages-version toiminnan. Mallireitti testataan simuloiduilla vastauksilla.                                                                                |
+| Tietoturva         | `npm audit` tarkistaa sovelluksen ja MCP:n riippuvuudet. Vähintään korkean vakavuuden löydös pysäyttää ajon. Semgrep etsii projektin säännöillä muun muassa vaarallista HTML:n käsittelyä ja avainten päätymistä selainkoodiin. Gitleaks tarkistaa sekä Git-historian että rakennetun Pages-sivuston sisällön (`dist/`). [Semgrep-säännöt](.semgrep.yml) |
+| Konttien koekäyttö | Actions käynnistää `web`-, `rag`- ja `mcp`-kuvat, tarkistaa niiden terveysreitit ja varmistaa, että indeksissä on lähteitä ja kirjautumissivu aukeaa. Tunnistettu `law_lookup`-kutsu kulkee web-kontin kautta MCP:lle ja RAG:lle. Testi edellyttää, että vastauksesta löytyy GDPR:n 35 artiklan linkki.                                                  |
 
 Actions julkaisee kuvat ensin commit-kohtaisilla tunnisteilla. Päivittyvät tunnisteet `web`, `rag` ja `mcp` siirretään uuteen versioon vain, jos commit on yhä päähaaran kärjessä. UpCloudissa Watchtower tarkistaa 60 sekunnin välein nämä kolme merkittyä konttia. Päivitykseen voi liittyä lyhyt käyttökatko. Palvelinasetukset ja istuntoavain säilyvät palvelimella ja julkinen hakuindeksi erillisessä hakemistossa. [Julkaisun Compose-asetukset](compose.release.yaml)
 
