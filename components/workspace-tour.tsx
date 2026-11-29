@@ -1,12 +1,16 @@
 'use client'
-import { useEffect, useRef } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { driver, type Driver } from 'driver.js'
 import { CircleHelp } from 'lucide-react'
 
 export default function WorkspaceTour() {
   const tour = useRef<Driver | null>(null)
   const trigger = useRef<HTMLButtonElement>(null)
-  useEffect(() => () => tour.current?.destroy(), [])
+  const [ready, setReady] = useState(false)
+  useEffect(() => {
+    setReady(true)
+    return () => tour.current?.destroy()
+  }, [])
 
   function start() {
     tour.current = driver({
@@ -58,7 +62,7 @@ export default function WorkspaceTour() {
   }
 
   return (
-    <button ref={trigger} type="button" className="secondary" onClick={start}>
+    <button ref={trigger} type="button" className="secondary" disabled={!ready} onClick={start}>
       <CircleHelp size={17} aria-hidden="true" /> Pikaopastus
     </button>
   )

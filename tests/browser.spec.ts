@@ -154,6 +154,23 @@ test('390 px, näppäimistö ja saavutettavuus', async ({ page }) => {
     .analyze()
   expect(violations.map((v) => v.id)).toEqual([])
 })
+test('Pikaopastus aktivoituu vasta kun sivu voi vastata painallukseen', async ({ page }) => {
+  const scripts = Promise.withResolvers<void>()
+  await page.route('**/_next/static/**/*.js', async (route) => {
+    await scripts.promise
+    await route.continue()
+  })
+  await page.goto('/', { waitUntil: 'commit' })
+  const start = page.getByRole('button', { name: 'Pikaopastus' })
+  try {
+    await expect(start).toBeVisible()
+    await expect(start).toBeDisabled()
+  } finally {
+    scripts.resolve()
+  }
+  await start.click()
+  await expect(page.locator('.workspace-guide')).toContainText('Valitse tapaus')
+})
 for (const mobile of [false, true]) {
   test('Pikaopastus näyttää neljä kohdetta ja säilyttää tapauksen ' + (mobile ? 'puhelimessa' : 'työpöydällä'), async ({ page }) => {
     if (mobile) await page.setViewportSize({ width: 390, height: 844 })
