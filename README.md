@@ -1,6 +1,8 @@
 # Vaikutusvahti
 
-Vaikutusvahti on prototyyppi (PoC), jolla tietosuoja-asiantuntija voi arvioida tekoälyn suunniteltua käyttötapaa. Demossa kuvataan synteettinen tapaus. Työkalu tunnistaa puuttuvia ja ristiriitaisia lähtötietoja, seuloo tietosuojan vaikutustenarvioinnin (DPIA) tarvetta ja luonnostelee suojatoimia tunnistetuille riskeille. Rekisterinpitäjä vastaa lopullisesta päätöksestä.
+Vaikutusvahti on prototyyppi (PoC), joka auttaa tietosuoja-asiantuntijaa arvioimaan henkilötietojen käsittelyä digitaalisissa palveluissa ja tietojärjestelmissä. Arvioitava ratkaisu voi olla esimerkiksi ilman tekoälyä toimiva ajanvarausjärjestelmä tai tekoälyä hyödyntävä palvelu.
+
+Demossa arvioija kuvaa synteettisen tapauksen. Työkalu tunnistaa puuttuvia ja ristiriitaisia lähtötietoja, seuloo tietosuojan vaikutustenarvioinnin (DPIA) tarvetta ja luonnostelee suojatoimia tunnistetuille riskeille. Vaikutusvahdin tekoälyavustaja perustelee havaintoja ja esittää tarkentavan kysymyksen. Rekisterinpitäjä vastaa lopullisesta päätöksestä.
 
 ## Kokeile kolmessa minuutissa
 
