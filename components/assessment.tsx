@@ -1,0 +1,150 @@
+import { sources } from '../src/sources'
+import { fields, stages, type Idea, type Stage } from '../src/case'
+import type { Finding, Result } from '../src/review'
+export type Review = { role: string; reason: string; time: string }
+export type Run = { rev: number; result: Result; review?: Review }
+export type Runs = Partial<Record<Stage, Run>>
+export const order = Object.keys(stages) as Stage[]
+export function Source({ id }: { id: keyof typeof sources }) {
+  const s = sources[id]
+  return (
+    <a href={s.url} target="_blank" rel="noreferrer">
+      {s.title} · {s.section}
+    </a>
+  )
+}
+export function FindingCard({ f, result }: { f: Finding; result: Result }) {
+  const refs = result.references.filter((r) => r.source === f.source)
+  return (
+    <article className="finding">
+      <span className={'category ' + (f.kind === 'Lakivaroitus' ? 'warning' : '')}>{f.kind}</span>
+      <h4>{f.title}</h4>
+      <p>{f.detail}</p>
+      <p>
+        <b>{f.role}</b> · {f.task}
+      </p>
+      <div className="citation">
+        Lomake · {fields.find((x) => x[0] === f.field)?.[1]}
+        <br />
+        <Source id={f.source} />
+        {refs.map((r) => (
+          <a
+            key={r.doc}
+            className="ref"
+            href={'/api/liite/' + r.doc + '#page=' + r.page}
+            target="_blank"
+            rel="noreferrer"
+          >
+            Liite {r.doc}, s. {r.page}
+          </a>
+        ))}
+      </div>
+    </article>
+  )
+}
+export function Results({ result }: { result: Result }) {
+  return (
+    <>
+      <p className="meta">
+        {result.mode} · {result.library}
+      </p>
+      {result.ai && (
+        <div className="model-text">
+          <h3>Mallin arvio ideasta</h3>
+          <p>{result.ai.analysis}</p>
+          <p>
+            <b>Selvitettävä kysymys</b>
+            <br />
+            {result.ai.question}
+          </p>
+          <Source id={result.ai.source} />
+          {result.indexed
+            ?.filter((h) => h.topic === result.ai?.source)
+            .map((h) => (
+              <div key={h.id}>
+                <a href={h.url} target="_blank" rel="noreferrer">
+                  {h.title} · {h.section}
+                </a>
+              </div>
+            ))}
+          <p className="meta">{result.model}</p>
+        </div>
+      )}
+      {!!result.indexed?.length && (
+        <details className="retrieved">
+          <summary>Lähdehaun osumat ({result.indexed.length})</summary>
+          {result.indexed.map((h) => (
+            <div key={h.id}>
+              <b>{h.kind === 'law' ? 'Laki' : 'Taustaohje'}</b> ·{' '}
+              <a href={h.url} target="_blank" rel="noreferrer">
+                {h.title} · {h.section}
+              </a>
+              <p>{h.excerpt}</p>
+            </div>
+          ))}
+        </details>
+      )}
+      <div className="findings">
+        {result.findings.map((f) => (
+          <FindingCard key={f.id} f={f} result={result} />
+        ))}
+      </div>
+    </>
+  )
+}
+export function PrintSummary({ idea, runs, rev }: { idea: Idea; runs: Runs; rev: number }) {
+  const checked = order.filter((s) => runs[s]?.rev === rev && runs[s]?.review)
+  return (
+    <section className="print-only">
+      <p>Vaikutusvahti · Epävirallinen harjoitusdemo</p>
+      <h1>Tarkistetun idean yhteenveto</h1>
+      <h2>{idea.service_name || 'Nimetön idea'}</h2>
+      <p>
+        Tarkistettuja vaiheita {checked.length} / 3. Päätös käsittelystä kuuluu rekisterinpitäjälle.
+      </p>
+      <h2>Lähtötiedot</h2>
+      <dl>
+        {fields.map(([key, label]) => (
+          <div key={key}>
+            <dt>{label}</dt>
+            <dd>
+              {typeof idea[key] === 'boolean'
+                ? idea[key]
+                  ? 'Kyllä'
+                  : 'Ei'
+                : Array.isArray(idea[key])
+                  ? (idea[key] as string[]).join(' · ') || 'Tyhjä lista'
+                  : idea[key] || 'Ei annettu'}
+            </dd>
+          </div>
+        ))}
+      </dl>
+      {order.map((s) => {
+        const run = runs[s]
+        return (
+          <section key={s}>
+            <h2>{stages[s].title}</h2>
+            {run?.rev === rev && run.review ? (
+              <>
+                <p>
+                  <b>Tarkistanut</b> {run.review.role} ·{' '}
+                  {new Date(run.review.time).toLocaleString('fi-FI')}
+                </p>
+                <p>
+                  <b>Perustelu ja jatkotoimi</b> · {run.review.reason}
+                </p>
+                <Results result={run.result} />
+              </>
+            ) : (
+              <p>
+                {run && run.rev !== rev
+                  ? 'Arvio vanhentunut.'
+                  : 'Nykyistä vaihetta ei ole tarkistettu.'}
+              </p>
+            )}
+          </section>
+        )
+      })}
+    </section>
+  )
+}

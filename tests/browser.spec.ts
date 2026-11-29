@@ -1,93 +1,200 @@
-import { test, expect } from '@playwright/test'
+import { test, expect, type Page } from '@playwright/test'
 import AxeBuilder from '@axe-core/playwright'
 import { readFile } from 'node:fs/promises'
-test('Molemmat tapaukset ja ihmisen kirjaus toimivat yhdellä läpikäynnillä', async ({ page }) => {
-  await page.goto('/')
-  await expect(page.locator('#count')).toHaveText('3 / 5')
-  await expect(page.locator('#questions li')).toHaveCount(2)
-  await expect(page.locator('#action option[value=forward]')).toBeDisabled()
-  await page.getByLabel('Perustelu').fill('Pyydän omistajalta dokumentin poistoajasta.')
-  await page.getByRole('button', { name: 'Kirjaa arvio' }).click()
-  await expect(page.locator('#audit')).toContainText('Pyydän omistajalta')
-  await page.getByLabel('Valitse aineisto').selectOption('documented')
-  await expect(page.locator('#count')).toHaveText('5 / 5')
-  await page.getByLabel('Perustelu').fill('Lähteet on koottu arvioitavaksi.')
-  await page.getByRole('button', { name: 'Kirjaa arvio' }).click()
-  const download = page.waitForEvent('download')
-  await page.getByRole('button', { name: 'Lataa historia JSON-tiedostona' }).click()
-  const file = await (await download).path()
-  const { events } = JSON.parse(await readFile(file!, 'utf8'))
-  expect(events.map((e: { type: string }) => e.type)).toEqual([
-    'inspection',
-    'review',
-    'inspection',
-    'review',
-  ])
-})
-test('Näkymä mahtuu puhelimeen ja automaattiset saavutettavuustarkistukset läpäistään', async ({
+import { resolve, extname } from 'node:path'
+import { examples } from '../src/examples'
+import { fields, stages, type Stage, type Idea } from '../src/case'
+import { localResult } from '../src/review'
+const tab = (page: Page, i: number) => page.getByRole('tab').nth(i)
+const rules = (page: Page) =>
+  page.getByRole('button', { name: 'Aja paikallinen sääntöarvio' }).click()
+async function checkForm(page: Page, idea: Idea) {
+  for (const [key, label, type] of fields) {
+    if (type === 'boolean')
+      expect(await page.locator('input[name="' + key + '"]:checked').inputValue()).toBe(
+        idea[key] === undefined ? 'unset' : String(idea[key]),
+      )
+    else if (type === 'list') {
+      const inputs = page.locator('input[name="' + key + '"]')
+      expect(
+        await inputs.evaluateAll((els) => els.map((e) => (e as HTMLInputElement).value)),
+      ).toEqual(idea[key] ?? [])
+    } else
+      await expect(page.getByLabel(label + ' Teksti', { exact: true })).toHaveValue(
+        String(idea[key] ?? ''),
+      )
+  }
+}
+test('Tuonti, kaikki kenttäarvot ja virheellisen tiedoston turvallinen käsittely', async ({
   page,
 }) => {
-  await page.setViewportSize({ width: 375, height: 850 })
   await page.goto('/')
-  await expect(page.locator('#count')).toHaveText('3 / 5')
-  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(375)
-  const { violations } = await new AxeBuilder({ page })
-    .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'])
-    .analyze()
-  expect(violations).toEqual([])
+  const original = { ...examples[0], training_use: false }
+  await page
+    .locator('input[type=file]')
+    .setInputFiles({
+      name: 'idea.json',
+      mimeType: 'application/json',
+      buffer: Buffer.from(JSON.stringify(original)),
+    })
+  await expect(page.getByRole('status')).toContainText('JSON tuotu')
+  await checkForm(page, original)
+  for (const raw of ['{', '{"human_review":"false"}']) {
+    await page
+      .locator('input[type=file]')
+      .setInputFiles({
+        name: 'invalid.json',
+        mimeType: 'application/json',
+        buffer: Buffer.from(raw),
+      })
+    await expect(page.getByRole('status')).toContainText(/Tarkista|kelvollista/)
+    await checkForm(page, original)
+  }
 })
-
-test('390 pikselin näppäimistöpolku säilyttää näytön ja vaatii perustelun', async ({ page }) => {
+test('Uusi idea, tyypitetyt kontrollit ja suora siirtymä kolmanteen vaiheeseen', async ({
+  page,
+}) => {
+  await page.goto('/')
+  await page.getByRole('button', { name: 'Uusi tapaus' }).click()
+  await checkForm(page, {})
+  await page.locator('#purpose').fill('Ehdottaa vuoroja kuvitteelliselle pelikerholle.')
+  await page.locator('input[name=training_use][value=false]').locator('..').click()
+  await page.getByRole('button', { name: 'Lisää rivi kenttään Käyttäjäroolit' }).click()
+  await page.getByRole('textbox', { name: 'Käyttäjäroolit 1' }).fill('Kerhon vetäjä')
+  await tab(page, 2).click()
+  await rules(page)
+  await expect(page.getByLabel('Vaiheen tulokset')).toContainText('Arvioi jäljelle jäävä haitta')
+  await tab(page, 0).click()
+  await expect(page.locator('#purpose')).toHaveValue(/pelikerholle/)
+  expect(await page.locator('input[name=training_use]:checked').inputValue()).toBe('false')
+})
+test('Lakivaroitukset näkyvät heti ja kolmessa vaiheessa on oma tulos', async ({ page }) => {
+  await page.goto('/')
+  for (const [i, source] of [
+    [1, 'tunteiden'],
+    [2, 'automaattisen'],
+  ] as const) {
+    await page.getByLabel('Harjoitustapaus').selectOption(String(i))
+    await expect(page.locator('.blockers')).toContainText(source)
+    for (let s = 0; s < 3; s++) {
+      await tab(page, s).click()
+      await rules(page)
+      await expect(page.getByLabel('Vaiheen tulokset')).toContainText('Lakivaroitus')
+    }
+  }
+})
+test('Puuttuva avain, ihmisen perustelu ja tarkistetun version tuloste', async ({ page }) => {
+  await page.goto('/')
+  await page.getByRole('button', { name: 'Arvioi lähtötiedot · AI' }).click()
+  await expect(page.locator('main').getByRole('alert')).toContainText('avain puuttuu')
+  await rules(page)
+  await page.getByRole('button', { name: 'Kirjaa tarkistus' }).click()
+  await expect(page.locator('main').getByRole('alert')).toContainText('perustelu')
+  await page
+    .getByLabel('Perustelu ja jatkotoimi')
+    .fill('Omistaja tarkistaa jonossa sivuun jäävien kohtelun.')
+  await page.getByRole('button', { name: 'Kirjaa tarkistus' }).click()
+  await expect(tab(page, 0)).toContainText('Sääntöarvio tarkistettu')
+  await expect(page.getByRole('button', { name: 'Tulosta tarkistettu yhteenveto' })).toBeEnabled()
+  await page.emulateMedia({ media: 'print' })
+  await expect(page.locator('.print-only')).toBeVisible()
+  await expect(page.locator('.print-only')).toContainText('1 / 3')
+  await expect(page.locator('.print-only')).toContainText('Omistaja tarkistaa')
+  expect((await page.pdf({ format: 'A4' })).length).toBeGreaterThan(2000)
+  await page.emulateMedia({ media: 'screen' })
+  await page.locator('#purpose').fill('Uusi tarkoitus')
+  await expect(tab(page, 0)).toContainText('Arvio vanhentunut')
+  await expect(page.getByRole('button', { name: 'Tulosta tarkistettu yhteenveto' })).toBeDisabled()
+  await expect(page.locator('.print-only')).not.toContainText('Omistaja tarkistaa')
+})
+test('Malliarvion tila, ihmistarkistus ja vanhentuminen (simuloitu mallivastaus)', async ({
+  page,
+}) => {
+  await page.route('**/api/assess', async (route) => {
+    const { stage, idea } = route.request().postDataJSON() as { stage: Stage; idea: Idea }
+    await route.fulfill({
+      json: {
+        ...localResult(idea, stage),
+        mode: 'Testireitti',
+        model: 'fixture',
+        ai: {
+          analysis: 'Käsittelyn mittakaava tulee vielä tarkentaa.',
+          question: 'Miten laajuutta seurataan?',
+          source: 'dpia',
+        },
+      },
+    })
+  })
+  await page.goto('/')
+  await tab(page, 1).click()
+  await page.getByRole('button', { name: stages.screen.action + ' · AI' }).click()
+  await expect(tab(page, 1)).toContainText('AI-arvio tehty')
+  await page
+    .getByLabel('Perustelu ja jatkotoimi')
+    .fill('Pyydän vastuuroolilta täsmällisen arvion laajuudesta.')
+  await page.getByRole('button', { name: 'Kirjaa tarkistus' }).click()
+  await expect(tab(page, 1).locator('.checked')).toHaveText('AI-arvio tarkistettu')
+  await tab(page, 0).click()
+  await page.locator('#case_id').fill('Muutos')
+  await expect(tab(page, 1)).toContainText('Arvio vanhentunut')
+})
+test('390 px, näppäimistö ja saavutettavuus', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 })
   await page.goto('/')
-  const tabTo = async (target: import('@playwright/test').Locator) => {
-    for (let step = 0; step < 24; step++) {
-      if (await target.evaluate((el) => el === document.activeElement)) break
-      await page.keyboard.press('Tab')
-    }
-    await expect(target).toBeFocused()
-    expect(await target.evaluate((el) => getComputedStyle(el).outlineStyle)).toBe('solid')
-  }
-  const samples = page.getByRole('combobox', { name: 'Valitse aineisto' })
-  const reason = page.getByRole('textbox', { name: 'Perustelu' })
-  const save = page.getByRole('button', { name: 'Kirjaa arvio' })
-  await tabTo(samples)
-  const gap = page.locator('details').filter({ hasText: 'Säilytys ja poistaminen' })
-  await expect(gap).toContainText('Puuttuu')
-  await expect(gap.locator('.source')).toBeVisible()
-  await expect(gap.locator('.question')).toBeVisible()
-  const uncertain = page.locator('details').filter({ hasText: 'Suojaustoimet ja näyttö' })
-  await expect(uncertain).toContainText('Epävarma')
-  await expect(uncertain.locator('.question')).toBeVisible()
-  await tabTo(save)
-  await page.keyboard.press('Enter')
-  await expect(page.locator('#saved')).toContainText('jäi kirjaamatta')
-  await expect(page.locator('#audit li')).toHaveCount(1)
-  await expect(reason).toBeFocused()
-  await page.keyboard.type('Poistotestin tulos puuttuu aineistosta.')
-  await tabTo(save)
-  await page.keyboard.press('Enter')
-  await expect(page.locator('#saved')).toContainText('Arvio kirjattu')
-  await expect(page.locator('#audit li').first()).toContainText('Poistotestin tulos')
-  await tabTo(samples)
-  await page.keyboard.press('t')
-  await expect(page.locator('#count')).toHaveText('5 / 5')
-  const summary = gap.locator('summary')
-  await tabTo(summary)
-  await page.keyboard.press('Enter')
-  await expect(gap.locator('.source')).toContainText('poistotesti')
-  await expect(gap.locator('.source')).toBeVisible()
-  await tabTo(page.getByRole('combobox', { name: 'Jatkotoimi' }))
-  await expect(page.locator('#action')).toHaveValue('forward')
-  await tabTo(reason)
-  await page.keyboard.type('Lahdemerkinta ja testikuvaus tarkastettu.')
-  await tabTo(save)
-  await page.keyboard.press('Enter')
-  await expect(page.locator('#audit li').first()).toContainText('Siirrä asiantuntijan jatkoarvioon')
+  await tab(page, 0).focus()
+  await page.keyboard.press('ArrowRight')
+  await expect(tab(page, 1)).toBeFocused()
+  await page.keyboard.press('ArrowLeft')
+  await expect(tab(page, 0)).toBeFocused()
+  await rules(page)
+  await expect(page.getByLabel('Vaiheen tulokset')).toBeVisible()
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(390)
-  expect(await page.evaluate(() => document.documentElement.scrollHeight)).toBeGreaterThan(844)
   const { violations } = await new AxeBuilder({ page })
     .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'])
     .analyze()
-  expect(violations).toEqual([])
+  expect(violations.map((v) => v.id)).toEqual([])
+})
+test('Pages-vienti toimii alihakemistossa ilman tapaus- tai mallipyyntöjä', async ({ page }) => {
+  const calls: string[] = []
+  await page.route('**/*', async (route) => {
+    const u = new URL(route.request().url())
+    calls.push(route.request().method() + ' ' + u.href)
+    if (u.origin !== 'http://static.test' || !u.pathname.startsWith('/vaikutusvahti-demo/'))
+      return route.abort()
+    const name = u.pathname.replace('/vaikutusvahti-demo/', '') || 'index.html'
+    await route.fulfill({
+      path: resolve('dist', name),
+      contentType: (
+        { '.js': 'text/javascript', '.html': 'text/html', '.css': 'text/css' } as Record<
+          string,
+          string
+        >
+      )[extname(name)],
+    })
+  })
+  await page.goto('http://static.test/vaikutusvahti-demo/')
+  await tab(page, 2).click()
+  await page.getByRole('button', { name: 'Luonnostele suojatoimet · sääntöarvio' }).click()
+  await expect(page.getByLabel('Vaiheen tulokset')).toContainText('Sääntöpohjainen luonnos')
+  expect(calls.every((c) => c.startsWith('GET http://static.test/vaikutusvahti-demo/'))).toBe(true)
+})
+test('Yksityinen tuontitiedosto ja muistiinpano testataan vain paikallisesti', async ({ page }) => {
+  test.skip(
+    !process.env.VV_TEST_CASE || !process.env.VV_TEST_NOTE,
+    'Yksityinen aineisto vain paikallisessa ajossa',
+  )
+  const idea = JSON.parse(await readFile(process.env.VV_TEST_CASE!, 'utf8')) as Idea
+  const note = await readFile(process.env.VV_TEST_NOTE!, 'utf8')
+  await page.goto('/')
+  await page.locator('input[type=file]').setInputFiles(process.env.VV_TEST_CASE!)
+  await expect(page.getByRole('status')).toContainText('JSON tuotu')
+  await checkForm(page, idea)
+  await rules(page)
+  await expect(page.getByLabel('Vaiheen tulokset')).toContainText('Liite 1, s.')
+  await expect(page.getByLabel('Vaiheen tulokset')).toContainText('Liite 4, s.')
+  await page.getByRole('button', { name: 'Uusi tapaus' }).click()
+  await page.locator('#purpose').fill(note)
+  await rules(page)
+  await expect(page.locator('.output')).toContainText('Säilytys ja poisto')
+  await expect(page.locator('.output')).toContainText('Puuttuva tieto')
 })

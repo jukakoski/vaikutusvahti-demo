@@ -1,0 +1,24 @@
+services:
+  vaikutusvahti:
+    image: vaikutusvahti:${VV_IMAGE_TAG:-demo}
+    build: .
+    restart: unless-stopped
+    ports:
+      - "3000:3000"
+    env_file: .env
+    init: true
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 30s
+      timeout: 6s
+      retries: 3
+      start_period: 12s
+    logging:
+      driver: json-file
+      options:
+        max-size: "5m"
+        max-file: "2"

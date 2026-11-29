@@ -1,70 +1,147 @@
 import { createServer } from 'node:http'
-import { readFile } from 'node:fs/promises'
-import { configuration, makePrioritizer } from './provider.ts'
+import { readFile, readdir } from 'node:fs/promises'
+import { resolve, relative, extname } from 'node:path'
+import { fileURLToPath } from 'node:url'
+import { parseIdea, stages, limit, type Stage } from '../src/case.ts'
+import { buildWorkflow } from './workflow.ts'
+import { configuration } from './provider.ts'
+import { loadIndex, loadLibrary } from './load-local.ts'
 
-const port = Number(process.env.VV_PORT || '4181')
-const hosts = new Set(['localhost:' + port, '127.0.0.1:' + port])
-const config = configuration(process.env)
-const prioritize = config && makePrioritizer(config)
-const assets = new Map([
-  ['/', ['index.html', 'text/html']],
-  ['/index.html', ['index.html', 'text/html']],
-  ['/style.css', ['style.css', 'text/css']],
-  ['/app.js', ['app.js', 'text/javascript']],
-])
+const port = Number(process.env.VV_PORT || 4181)
+const hosts = new Set(['127.0.0.1:' + port, 'localhost:' + port])
+const root = fileURLToPath(new URL('../dist-local/', import.meta.url))
+const types: Record<string, string> = {
+  '.html': 'text/html',
+  '.js': 'text/javascript',
+  '.css': 'text/css',
+  '.json': 'application/json',
+  '.txt': 'text/plain',
+  '.woff2': 'font/woff2',
+  '.ico': 'image/x-icon',
+  '.svg': 'image/svg+xml',
+}
+const assets = new Map<string, string>()
+for (const entry of await readdir(root, { recursive: true, withFileTypes: true })) {
+  if (entry.isFile()) {
+    const path = resolve(entry.parentPath, entry.name)
+    assets.set('/' + relative(root, path).split('\\').join('/'), path)
+  }
+}
+const [pages, index] = await Promise.all([loadLibrary(process.env), loadIndex()])
+const getConfig = async () => {
+  const env = { ...process.env }
+  if (!env.OPENROUTER_API_KEY && !env.VV_API_KEY && env.VV_PROVIDER !== 'off') {
+    try {
+      env.OPENROUTER_API_KEY = (
+        await readFile(new URL('../.env.openrouter', import.meta.url), 'utf8')
+      ).trim()
+    } catch (e) {
+      if ((e as NodeJS.ErrnoException).code !== 'ENOENT') throw e
+    }
+  }
+  return configuration(env)
+}
 let active = false
 const server = createServer(async (req, res) => {
-  res.setHeader('X-Content-Type-Options', 'nosniff')
-  res.setHeader('Cache-Control', 'no-store')
-  res.setHeader('X-Frame-Options', 'DENY')
-  const reply = (code: number, data: object) => {
-    res.writeHead(code, { 'Content-Type': 'application/json' })
+  const reply = (status: number, data: object) => {
+    res.writeHead(status, { 'Content-Type': 'application/json' })
     res.end(JSON.stringify(data))
   }
-  if (!hosts.has(req.headers.host || '')) return reply(403, { error: 'Osoite hylättiin.' })
-  if (req.method === 'GET' && req.url === '/api/status')
-    return reply(200, { configured: Boolean(prioritize) })
-  const asset = req.method === 'GET' && assets.get(req.url || '')
-  if (asset) {
-    try {
-      const bytes = await readFile(new URL('../dist/' + asset[0], import.meta.url))
-      res.writeHead(200, { 'Content-Type': asset[1] + '; charset=utf-8' })
+  res.setHeader('Cache-Control', 'no-store')
+  res.setHeader('X-Content-Type-Options', 'nosniff')
+  res.setHeader('X-Frame-Options', 'DENY')
+  res.setHeader('Referrer-Policy', 'no-referrer')
+  if (!hosts.has(req.headers.host || '')) return reply(403, { error: 'Avaa paikallinen osoite.' })
+  try {
+    const path = (req.url ?? '').split('?')[0]
+    if (req.method === 'GET' && path === '/api/status') {
+      const config = await getConfig()
+      return reply(200, {
+        configured: Boolean(config),
+        indexed: index.documents.length,
+        library: pages.length > 0,
+        model: config?.model,
+      })
+    }
+    if (req.method === 'GET' && (path === '/api/liite/1' || path === '/api/liite/4')) {
+      const pdf = path.endsWith('/1') ? process.env.VV_LEGAL_PDF : process.env.VV_ETHICS_PDF
+      if (!pdf) return reply(404, { error: 'Liite ei ole käytettävissä.' })
+      const bytes = await readFile(pdf)
+      res.writeHead(200, {
+        'Content-Type': 'application/pdf',
+        'Content-Disposition': 'inline',
+        'Cross-Origin-Resource-Policy': 'same-origin',
+      })
       res.end(bytes)
-    } catch {
-      reply(503, { error: 'Suorita npm run build.' })
+      return
     }
-    return
-  }
-  if (req.method !== 'POST' || req.url !== '/api/prioritize')
-    return reply(404, { error: 'Tuntematon pyyntö.' })
-  if (
-    req.headers.origin !== 'http://' + req.headers.host ||
-    req.headers['content-type'] !== 'application/json'
-  )
-    return reply(403, { error: 'Kutsu sovelluksesta.' })
-  if (!prioritize) return reply(503, { error: 'Mallia ei ole määritetty.' })
-  if (active) return reply(429, { error: 'Aiempi pyyntö on kesken.' })
-  let input
-  try {
-    let body = ''
+    if (req.method === 'GET') {
+      const asset = assets.get(path === '/' ? '/index.html' : path)
+      if (!asset) return reply(404, { error: 'Sivua ei löydy.' })
+      res.writeHead(200, {
+        'Content-Type': (types[extname(asset)] || 'application/octet-stream') + '; charset=utf-8',
+      })
+      res.end(await readFile(asset))
+      return
+    }
+    if (path !== '/api/assess' || req.method !== 'POST')
+      return reply(404, { error: 'Tuntematon toiminto.' })
+    if (
+      req.headers.origin !== 'http://' + req.headers.host ||
+      req.headers['content-type'] !== 'application/json'
+    )
+      return reply(403, { error: 'Käytä paikallista sovellusta.' })
+    let size = 0
+    const chunks: Buffer[] = []
     for await (const chunk of req) {
-      if (body.length + chunk.length > 80) return reply(413, { error: 'Liian suuri pyyntö.' })
-      body += chunk
+      size += chunk.length
+      if (size > limit) return reply(413, { error: 'Tapaus on liian suuri.' })
+      chunks.push(chunk)
     }
-    input = JSON.parse(body)
-    if (!input || Object.keys(input).length !== 1 || !['open', 'documented'].includes(input.caseId))
-      throw new Error()
+    let idea, stage: Stage, useAI: boolean
+    try {
+      const data = JSON.parse(Buffer.concat(chunks).toString('utf8'))
+      if (
+        !Object.hasOwn(stages, data.stage) ||
+        typeof data.useAI !== 'boolean' ||
+        Object.keys(data).some((k) => !['stage', 'idea', 'useAI'].includes(k))
+      )
+        throw Error()
+      idea =
+        Object.keys(data.idea).length === 0 &&
+        !Array.isArray(data.idea) &&
+        typeof data.idea === 'object'
+          ? {}
+          : parseIdea(data.idea)
+      stage = data.stage
+      useAI = data.useAI
+    } catch {
+      return reply(400, { error: 'Tarkista tapauksen kentät ja vaihe.' })
+    }
+    if (active) return reply(429, { error: 'Toinen arvio on kesken. Yritä hetken kuluttua.' })
+    active = true
+    try {
+      const config = await getConfig()
+      if (useAI && !config)
+        return reply(503, { error: 'OpenRouter-avain puuttuu. Voit ajaa erillisen sääntöarvion.' })
+      if (useAI && !idea.purpose?.trim())
+        return reply(422, { error: 'Kuvaa ensin idean käyttötarkoitus.' })
+      const workflow = buildWorkflow(config, pages, fetch, index)
+      const run = await workflow.createRun()
+      const result = await run.start({ inputData: { idea, stage, useAI } })
+      if (result.status !== 'success')
+        return reply(502, {
+          error:
+            'AI-arviota ei saatu lukitulta reitiltä tai sen sisältö ei läpäissyt tarkistusta. Voit kokeilla uudelleen.',
+        })
+      reply(200, result.result)
+    } finally {
+      active = false
+    }
   } catch {
-    return reply(400, { error: 'Valitse synteettinen tapaus.' })
-  }
-  if (active) return reply(429, { error: 'Aiempi pyyntö on kesken.' })
-  active = true
-  try {
-    reply(200, { ids: await prioritize(input.caseId) })
-  } catch {
-    reply(502, { error: 'Ehdotusta ei saatu tai sen rakenne hylättiin.' })
-  } finally {
-    active = false
+    if (!res.headersSent)
+      reply(503, { error: 'Paikallinen palvelu ei pystynyt suorittamaan pyyntöä.' })
+    else res.end()
   }
 })
 server.requestTimeout = 15000

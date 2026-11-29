@@ -20,14 +20,14 @@ jobs:
           package-manager-cache: false
       - run: npm ci --ignore-scripts
       - run: npm audit --audit-level=high
-      - run: npm run lint && npm run typecheck && npm test && npm run build
+      - run: npm run lint && npm run typecheck && npm test && npm run build && npm run build:pages && npm run build:hosted
       - run: npx playwright install --with-deps chromium --only-shell
       - run: npm run test:browser
       - name: Semgrep
         run: |
           python3 -m venv "$RUNNER_TEMP/semgrep"
           "$RUNNER_TEMP/semgrep/bin/pip" install --quiet semgrep==1.187.0
-          "$RUNNER_TEMP/semgrep/bin/semgrep" scan --config .semgrep.yml --metrics=off --error src server web scripts
+          "$RUNNER_TEMP/semgrep/bin/semgrep" scan --config .semgrep.yml --metrics=off --error src server app components scripts cloud/app
       - name: Gitleaks
         run: |
           cd "$RUNNER_TEMP"

@@ -1,33 +1,51 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { inspect, recordReview } from '../src/review.ts'
-
-test('Puuttuva ja epävarma näyttö pysyvät erillään', () => {
-  const rows = inspect('open')
-  assert.equal(rows.filter((f) => f.status === 'documented').length, 3)
-  assert.equal(rows.find((f) => f.id === 'retention')?.status, 'missing')
-  assert.equal(rows.find((f) => f.id === 'safeguard')?.status, 'uncertain')
+import { fields, parseIdea, supplied } from '../src/case.ts'
+import { examples } from '../src/examples.ts'
+import { assess, warnings, publicEvidence } from '../src/review.ts'
+import { retrieve } from '../server/library.ts'
+test('Typed contract preserves every value, missing and false', () => {
+  assert.equal(fields.length, 18)
+  assert.deepEqual(parseIdea(examples[0]), examples[0])
+  assert.equal(supplied(false), true)
+  assert.equal(supplied(undefined), false)
+  for (const input of [
+    [],
+    {},
+    null,
+    { human_review: 'false' },
+    { users: 'role' },
+    { purpose: null },
+    { unknown: 0 },
+  ])
+    assert.throws(() => parseIdea(input))
 })
-test('Täydennetty tapaus kattaa 35(7)(a–d) lähtötietojen tasolla', () => {
-  const rows = inspect('documented')
-  assert.deepEqual(
-    [...new Set(rows.map((f) => f.article))],
-    ['35(7)(a)', '35(7)(b)', '35(7)(c)', '35(7)(d)'],
+test('Two legal issues, one plausible idea and no automatic approval', () => {
+  assert.equal(warnings(examples[0]).length, 0)
+  assert.ok(warnings(examples[1]).some((r) => r.source === 'emotion'))
+  assert.ok(warnings(examples[2]).some((r) => r.source === 'automated'))
+  for (const idea of examples)
+    for (const stage of ['intake', 'screen', 'risk'] as const) {
+      const rows = assess(idea, stage)
+      assert.ok(rows.length && rows.every((f) => f.role && f.source && f.task))
+      assert.ok(publicEvidence(rows).every((s) => s.url.startsWith('https://')))
+    }
+  assert.ok(
+    assess({ retention: 'Selvitetään' }, 'intake').some(
+      (f) => f.field === 'retention' && f.kind === 'Tarkistettava',
+    ),
   )
-  assert.ok(rows.every((f) => f.status === 'documented' && f.source.includes('§')))
+  assert.ok(assess({}, 'screen').some((f) => f.kind === 'Puuttuva tieto'))
+  assert.ok(assess({ special_categories: true }, 'intake').some((f) => f.source === 'sensitive'))
 })
-test('Jatkotoimi vaatii ihmisen roolin, perustelun ja riittävän näytön', () => {
-  assert.throws(() =>
-    recordReview('open', 'forward', 'Näyttö on puutteellinen.', 'Prosessivastaava'),
-  )
-  assert.throws(() => recordReview('open', 'clarify', 'Lyhyt', 'Prosessivastaava'))
-  assert.throws(() => recordReview('open', 'clarify', 'Näyttö on puutteellinen.', 'Kielimalli'))
-  const entry = recordReview(
-    'documented',
-    'forward',
-    'Lähteet toimitettu jatkoarvioon.',
-    'Tietosuoja-asiantuntija',
-  )
-  assert.match(entry.action, /jatkoarvioon/)
-  assert.equal(entry.evidence.length, 5)
+test('Local retrieval ranks actual pages by stage and topic', () => {
+  const pages = [
+    { doc: 1 as const, page: 3, text: 'työelämä '.repeat(65) },
+    { doc: 4 as const, page: 6, text: 'päätöksente '.repeat(60) },
+    { doc: 1 as const, page: 4, text: 'hallintolaki '.repeat(55) },
+  ]
+  const refs = retrieve(pages, 'screen', assess(examples[2], 'screen'))
+  assert.ok(refs.some((r) => r.page === 4 && r.source === 'admin'))
+  assert.ok(refs.some((r) => r.doc === 4))
+  assert.deepEqual(retrieve([], 'screen', assess(examples[1], 'screen')), [])
 })

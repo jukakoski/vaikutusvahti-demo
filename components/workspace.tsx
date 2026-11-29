@@ -1,0 +1,509 @@
+'use client'
+import { useRef, useState, type ChangeEvent } from 'react'
+import {
+  ShieldCheck,
+  Printer,
+  FilePlus2,
+  Upload,
+  ClipboardList,
+  Scale,
+  Shield,
+  Check,
+  ChevronRight,
+  ScanText,
+  AlertTriangle,
+  BookOpen,
+  RefreshCw,
+} from 'lucide-react'
+import {
+  fields,
+  limit,
+  parseIdea,
+  stages,
+  supplied,
+  type Idea,
+  type Key,
+  type Stage,
+} from '../src/case'
+import { examples } from '../src/examples'
+import { localResult, warnings, type Result } from '../src/review'
+import { Tabs, TabsList, TabsTrigger, TabsContent } from './ui/tabs'
+import { makeProfile } from '../src/profile'
+import Editor from './editor'
+import { Results, PrintSummary, Source, order, type Run, type Runs } from './assessment'
+
+const pages = process.env.NEXT_PUBLIC_EDITION === 'pages'
+const hosted = process.env.NEXT_PUBLIC_EDITION === 'hosted'
+const icons = { intake: ClipboardList, screen: Scale, risk: Shield }
+const descriptions = {
+  intake: 'Kokoa idean lähtötiedot ja tarkista, mitä valmistelusta vielä puuttuu.',
+  screen:
+    'Arvioi, mitkä piirteet puoltavat vaikutustenarviointia ja mitä ratkaisun perusteleminen vaatii.',
+  risk: 'Tunnista henkilölle aiheutuva haitta ja luonnostele suoja, jonka toimivuuden voi testata.',
+}
+function status(r: Run | undefined, rev: number) {
+  if (!r) return 'Aloittamatta'
+  if (r.rev !== rev) return 'Arvio vanhentunut'
+  if (r.review) return r.result.ai ? 'AI-arvio tarkistettu' : 'Sääntöarvio tarkistettu'
+  return r.result.ai ? 'AI-arvio tehty' : 'Sääntöarvio tehty'
+}
+export default function Workspace() {
+  const [idea, setIdea] = useState<Idea>(examples[0]),
+    [stage, setStage] = useState<Stage>('intake'),
+    [selection, select] = useState('0')
+  const [rev, setRev] = useState(0),
+    version = useRef(0),
+    file = useRef<HTMLInputElement>(null),
+    importJob = useRef(0)
+  const [runs, setRuns] = useState<Runs>({}),
+    [busy, setBusy] = useState<Stage | null>(null),
+    busyRef = useRef(false)
+  const [notice, setNotice] = useState(''),
+    [errors, setErrors] = useState<Partial<Record<Stage, string>>>({})
+  const [reasons, setReasons] = useState<Partial<Record<Stage, string>>>({}),
+    [role, setRole] = useState('Tietosuoja-asiantuntija')
+  const [access, setAccess] = useState('')
+  const [history, setHistory] = useState<
+    { time: string; revision: number; stage: Stage; role: string; reason: string; mode: string }[]
+  >([])
+  const blockers = warnings(idea),
+    count = fields.filter((f) => supplied(idea[f[0]])).length
+  const printable = order.some((s) => runs[s]?.rev === rev && runs[s]?.review)
+  function advance() {
+    version.current++
+    setRev(version.current)
+    setNotice('')
+    setErrors({})
+    setReasons({})
+  }
+  function replace(value: Idea, key: string) {
+    importJob.current++
+    advance()
+    setIdea(value)
+    select(key)
+    setRuns({})
+    setHistory([])
+    setStage('intake')
+  }
+  function mayReplace() {
+    return (
+      !(selection === 'edited' || history.length) ||
+      window.confirm('Korvataanko nykyinen tapaus ja sen tarkistukset?')
+    )
+  }
+  function edit(key: Key, value: Idea[Key]) {
+    importJob.current++
+    advance()
+    select('edited')
+    setIdea((old) => {
+      const next = { ...old, [key]: value }
+      if (value === undefined) delete next[key]
+      return next
+    })
+  }
+  async function importFile(e: ChangeEvent<HTMLInputElement>) {
+    const f = e.target.files?.[0]
+    e.target.value = ''
+    if (!f) return
+    const job = ++importJob.current
+    try {
+      if (f.size > limit) throw Error('JSON-tiedosto on liian suuri.')
+      const content = await f.text()
+      let data
+      try {
+        data = JSON.parse(content.replace(/^\uFEFF/, ''))
+      } catch {
+        throw Error('Tiedosto ei ole kelvollista JSONia.')
+      }
+      const parsed = parseIdea(data)
+      if (job !== importJob.current || !mayReplace()) return
+      replace(parsed, 'imported')
+      setNotice('JSON tuotu. Tarkista lomakkeen tiedot.')
+    } catch (error) {
+      if (job === importJob.current)
+        setNotice(error instanceof Error ? error.message : 'Tuonti epäonnistui.')
+    }
+  }
+  async function run(s: Stage, useAI: boolean) {
+    if (busyRef.current) return
+    if (hosted && useAI && !window.isSecureContext) {
+      setErrors(old => ({...old, [s]: 'Käytä AI-arvioon HTTPS-osoitetta tai paikallista SSH-tunnelia. Käyttökoodia ei lähetetty.'}))
+      return
+    }
+    const current = version.current
+    busyRef.current = true
+    setBusy(s)
+    setErrors((old) => ({ ...old, [s]: '' }))
+    setNotice('')
+    try {
+      let result: Result
+      if (pages || (hosted && !useAI)) result = localResult(idea, s)
+      else {
+        const response = await fetch('/api/assess', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            ...(hosted ? { 'x-demo-access': access } : {}),
+          },
+          body: JSON.stringify(
+            hosted ? { stage: s, profile: makeProfile(idea) } : { idea, stage: s, useAI },
+          ),
+        })
+        const body = await response.json()
+        if (!response.ok) throw Error(body.error || 'Palvelu ei vastannut.')
+        result = hosted ? { ...body, findings: localResult(idea, s).findings } : body
+      }
+      if (current === version.current) {
+        setRuns((old) => ({ ...old, [s]: { rev: current, result } }))
+        setReasons((old) => ({ ...old, [s]: '' }))
+        requestAnimationFrame(() =>
+          document.querySelector<HTMLElement>('[data-state="active"] .output')?.focus(),
+        )
+      }
+    } catch (e) {
+      if (current === version.current)
+        setErrors((old) => ({ ...old, [s]: e instanceof Error ? e.message : 'Yhteys katkesi.' }))
+    } finally {
+      busyRef.current = false
+      setBusy(null)
+    }
+  }
+  function review(s: Stage) {
+    const reason = (reasons[s] ?? '').trim()
+    if (reason.length < 12) {
+      setErrors((old) => ({ ...old, [s]: 'Kirjoita vähintään 12 merkin perustelu ja jatkotoimi.' }))
+      return
+    }
+    const run = runs[s]
+    if (!run || run.rev !== version.current || busyRef.current) return
+    const entry = { time: new Date().toISOString(), role, reason }
+    setRuns((old) => ({ ...old, [s]: { ...run, review: entry } }))
+    setHistory((old) => [{ ...entry, revision: rev, stage: s, mode: run.result.mode }, ...old])
+    setErrors((old) => ({ ...old, [s]: '' }))
+    setNotice('Ihmisen tarkistus kirjattu. Yhteenvedon voi tulostaa.')
+  }
+  function exportHistory() {
+    const url = URL.createObjectURL(
+      new Blob([JSON.stringify({ caseId: idea.case_id, events: history }, null, 2)], {
+        type: 'application/json',
+      }),
+    )
+    const a = document.createElement('a')
+    a.href = url
+    a.download = 'vaikutusvahti-tarkistukset.json'
+    a.click()
+    setTimeout(() => URL.revokeObjectURL(url), 1000)
+  }
+  const params = { idea, runs, rev }
+  return (
+    <>
+      <div className="screen-only">
+        <header className="top">
+          <div className="wrap top-inner">
+            <div className="brand">
+              <span className="brand-icon">
+                <ShieldCheck size={24} />
+              </span>{' '}
+              Vaikutusvahti
+            </div>
+            <span className="top-label">Epävirallinen harjoitusdemo</span>
+          </div>
+        </header>
+        <main className="wrap">
+          <div className="intro">
+            <div>
+              <p className="kicker">Tietosuojan työpöytä</p>
+              <h1>Idean arviointi</h1>
+              <p>
+                Valmistele vaikutustenarviointia synteettisellä tapauksella. Ihminen päättää
+                jatkosta.
+              </p>
+            </div>
+            <button
+              className="secondary print"
+              disabled={!printable}
+              onClick={() => window.print()}
+            >
+              <Printer size={17} /> Tulosta tarkistettu yhteenveto
+            </button>
+          </div>
+          <section className="casebar" aria-label="Tapausvalinta">
+            <label htmlFor="sample">
+              Harjoitustapaus
+              <select
+                id="sample"
+                value={selection}
+                onChange={(e) => {
+                  if (mayReplace()) replace(examples[Number(e.target.value)], e.target.value)
+                }}
+              >
+                {!['0', '1', '2'].includes(selection) && (
+                  <option value={selection}>{idea.service_name || 'Uusi tapaus'}</option>
+                )}
+                {examples.map((v, i) => (
+                  <option key={i} value={i}>
+                    {v.service_name}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <div className="case-actions">
+              <button
+                className="secondary"
+                onClick={() => {
+                  if (mayReplace()) replace({}, 'new')
+                }}
+              >
+                <FilePlus2 size={17} /> Uusi tapaus
+              </button>
+              <button className="secondary" onClick={() => file.current?.click()}>
+                <Upload size={17} /> Tuo JSON
+              </button>
+              <input
+                hidden
+                ref={file}
+                type="file"
+                aria-label="Tuo tapaustiedosto"
+                accept=".json,application/json"
+                onChange={importFile}
+              />
+            </div>
+          </section>
+          {notice && (
+            <p role="status" className="message">
+              {notice}
+            </p>
+          )}
+          <Tabs value={stage} onValueChange={(v) => setStage(v as Stage)}>
+            <TabsList aria-label="Arviointivaiheet">
+              {order.map((s, i) => {
+                const r = runs[s],
+                  state = status(r, rev),
+                  Icon = icons[s],
+                  checked = state === 'AI-arvio tarkistettu'
+                return (
+                  <TabsTrigger value={s} key={s}>
+                    <Icon size={20} />
+                    <span>
+                      <b>
+                        {i + 1}. {stages[s].title}
+                      </b>
+                      <small className={checked ? 'checked' : ''}>
+                        {checked ? <Check size={14} /> : <i />}
+                        {busy === s ? 'Arvio käynnissä' : state}
+                      </small>
+                    </span>
+                  </TabsTrigger>
+                )
+              })}
+            </TabsList>
+            {order.map((s) => {
+              const r = runs[s],
+                stale = r && r.rev !== rev
+              return (
+                <TabsContent value={s} key={s}>
+                  <div className="section-head">
+                    <div>
+                      <p className="kicker">
+                        {s === 'intake' ? 'Haastattelun minimidemo' : 'Jatkovaiheen luonnos'}
+                      </p>
+                      <h2>{stages[s].title}</h2>
+                      <p>{descriptions[s]}</p>
+                    </div>
+                  </div>
+                  {blockers.length > 0 && (
+                    <aside className="blockers">
+                      <AlertTriangle size={21} />
+                      <div>
+                        <b>Selvitä mahdollinen oikeudellinen este ennen etenemistä</b>
+                        {blockers.map((b) => (
+                          <p key={b.id}>
+                            {b.title} · <Source id={b.source} />
+                          </p>
+                        ))}
+                      </div>
+                    </aside>
+                  )}
+                  <div className="columns">
+                    <div className="left">
+                      {r && (
+                        <section
+                          className={'output ' + (stale ? 'old' : '')}
+                          aria-label="Vaiheen tulokset"
+                          tabIndex={-1}
+                        >
+                          <div className="section-head">
+                            <h3>Arvioinnin tulos</h3>
+                          </div>
+                          {stale ? (
+                            <p className="message">
+                              <RefreshCw size={16} /> Arvio vanhentunut. Aja arvio nykyisillä
+                              tiedoilla.
+                            </p>
+                          ) : (
+                            <Results result={r.result} />
+                          )}
+                        </section>
+                      )}
+                      {s === 'intake' ? (
+                        <Editor idea={idea} onChange={edit} />
+                      ) : (
+                        <section className="case-summary">
+                          <p className="kicker">Arvioitava idea</p>
+                          <h3>{idea.service_name || 'Nimetön idea'}</h3>
+                          <p>{idea.purpose || 'Käyttötarkoitus puuttuu.'}</p>
+                          <p className="meta">{count} / 18 kenttää annettu</p>
+                          <button className="text-btn" onClick={() => setStage('intake')}>
+                            Muokkaa lähtötietoja <ChevronRight size={15} />
+                          </button>
+                        </section>
+                      )}
+                    </div>
+                    <aside className="right">
+                      <section className="agent-card">
+                        <div className="agent-mark">
+                          <ScanText size={24} />
+                        </div>
+                        <p className="kicker">Vaiheen avustin</p>
+                        <h3>{stages[s].role}</h3>
+                        <p>
+                          {pages
+                            ? 'Staattinen demo muodostaa lähteistetyn sääntöluonnoksen selaimessa. Tekoälyarvio on käytössä paikallisessa palvelinversiossa.'
+                            : hosted
+                              ? 'Claude Haiku 5.5 saa julkisen esimerkin tai lomakkeen rajatut luokitukset ja julkisia lakikohtia. Tuodun tapauksen teksti pysyy selaimessa.'
+                              : 'Claude Haiku 5.5 arvioi ideaa vaiheohjeen ja julkisten lakikohtien avulla. Yksityinen aineisto käsitellään tällä koneella.'}
+                        </p>
+                        {s === 'intake' && (
+                          <>
+                            <div className="progress-label">
+                              <b>Lomakkeen tiedot</b>
+                              <span>{count} / 18</span>
+                            </div>
+                            <progress max={18} value={count} aria-label="Annetut kentät" />
+                          </>
+                        )}
+                        {hosted && (
+                          <label className="access">
+                            Demon käyttökoodi
+                            <input
+                              type="password"
+                              autoComplete="off"
+                              value={access}
+                              onChange={(e) => setAccess(e.target.value)}
+                            />
+                          </label>
+                        )}
+                        <button
+                          className="primary"
+                          disabled={!!busy}
+                          onClick={() => run(s, !pages)}
+                        >
+                          <ScanText size={17} />
+                          {busy === s
+                            ? 'Arvio käynnissä…'
+                            : stages[s].action + (pages ? ' · sääntöarvio' : ' · AI')}
+                        </button>
+                        {!pages && (
+                          <button
+                            className="text-btn"
+                            disabled={!!busy}
+                            onClick={() => run(s, false)}
+                          >
+                            Aja paikallinen sääntöarvio
+                          </button>
+                        )}
+                        {errors[s] && (
+                          <p className="error" role="alert">
+                            {errors[s]}
+                          </p>
+                        )}
+                      </section>
+                      {r && !stale && (
+                        <section className="human-card">
+                          <h3>Ihmisen tarkistus</h3>
+                          {r.review ? (
+                            <>
+                              <p>
+                                <b>{r.review.role}</b>
+                                <br />
+                                {r.review.reason}
+                              </p>
+                              <p className="meta">
+                                Kirjattu {new Date(r.review.time).toLocaleString('fi-FI')}
+                              </p>
+                            </>
+                          ) : (
+                            <>
+                              <label>
+                                Arvioijan rooli
+                                <select value={role} onChange={(e) => setRole(e.target.value)}>
+                                  <option>Tietosuoja-asiantuntija</option>
+                                  <option>Prosessivastaava</option>
+                                  <option>Rekisterinpitäjän edustaja</option>
+                                </select>
+                              </label>
+                              <label>
+                                Perustelu ja jatkotoimi
+                                <textarea
+                                  maxLength={800}
+                                  value={reasons[s] ?? ''}
+                                  onChange={(e) =>
+                                    setReasons((old) => ({ ...old, [s]: e.target.value }))
+                                  }
+                                />
+                              </label>
+                              <button
+                                className="secondary"
+                                disabled={!!busy}
+                                onClick={() => review(s)}
+                              >
+                                <Check size={16} /> Kirjaa tarkistus
+                              </button>
+                            </>
+                          )}
+                        </section>
+                      )}
+                      <div className="reference-note">
+                        <BookOpen size={17} />
+                        <p>
+                          {pages
+                            ? 'Lähteinä julkiset lakikohdat. Tiedot säilyvät tässä näkymässä sivun sulkemiseen tai päivitykseen asti.'
+                            : 'Lähteet näkyvät havaintojen yhteydessä. Käytä ainoastaan kuvitteellisia tietoja. Sivun päivitys päättää istunnon.'}
+                        </p>
+                      </div>
+                    </aside>
+                  </div>
+                </TabsContent>
+              )
+            })}
+          </Tabs>
+          {history.length > 0 && (
+            <details className="history">
+              <summary>Tarkistushistoria ({history.length})</summary>
+              <ul>
+                {history.map((v, i) => (
+                  <li key={i}>
+                    {new Date(v.time).toLocaleString('fi-FI')} · {stages[v.stage].title} · {v.role}{' '}
+                    · {v.reason}
+                  </li>
+                ))}
+              </ul>
+              <button className="secondary" onClick={exportHistory}>
+                Lataa historia JSON-tiedostona
+              </button>
+            </details>
+          )}
+        </main>
+        <footer className="wrap">
+          Vaikutusvahti ·{' '}
+          {pages
+            ? 'Julkinen staattinen demo'
+            : hosted
+              ? 'Verkossa toimiva AI-demo'
+              : 'Paikallinen palvelinversio'}
+        </footer>
+      </div>
+      <PrintSummary {...params} />
+    </>
+  )
+}

@@ -28,3 +28,15 @@ rules:
     languages: [javascript, typescript]
     severity: ERROR
     pattern: '{..., rejectUnauthorized: false, ...}'
+  - id: no-public-provider-secret
+    message: Provider credentials belong on the server.
+    languages: [javascript, typescript]
+    severity: ERROR
+    pattern-either:
+      - pattern: process.env.NEXT_PUBLIC_OPENROUTER_API_KEY
+      - pattern: process.env.NEXT_PUBLIC_VV_API_KEY
+  - id: no-rich-text-injection
+    message: Render model and source text through React text nodes.
+    languages: [javascript, typescript]
+    severity: ERROR
+    pattern: <$TAG ... dangerouslySetInnerHTML={...} ... />

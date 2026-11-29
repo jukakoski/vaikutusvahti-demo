@@ -4,3 +4,10 @@ test-results/
 playwright-report/
 .env*
 .DS_Store
+.next/
+dist-local/
+*.tsbuildinfo
+.local-data/
+cloud/.next/
+.vercel/
+.venv/

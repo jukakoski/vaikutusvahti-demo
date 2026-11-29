@@ -1,138 +1,126 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { configuration, makePrioritizer, transport, validateOrder } from '../server/provider.ts'
-
-test('Asetukset tarkistetaan ja malliton tila on oletus', () => {
+import { configuration, modelInput, haiku, validateAnswer, transport } from '../server/provider.ts'
+import { examples } from '../src/examples.ts'
+import { assess } from '../src/review.ts'
+import { buildWorkflow } from '../server/workflow.ts'
+const config = configuration({ OPENROUTER_API_KEY: 'fixture' })!
+test('Bounded route, missing credentials and no model substitution', async () => {
   assert.equal(configuration({}), null)
-  assert.throws(() =>
-    configuration({
-      VV_PROVIDER: 'compatible',
-      VV_BASE_URL: 'http://example.org',
-      VV_MODEL: 'test',
-    }),
-  )
-  assert.throws(() =>
-    configuration({
-      VV_PROVIDER: 'azure',
-      VV_BASE_URL: 'https://example.org/openai/v1',
-      VV_MODEL: 'test',
-      VV_API_KEY: 'fixture',
-    }),
-  )
-  assert.throws(() =>
-    configuration({ VV_PROVIDER: 'openrouter', VV_MODEL: 'test', VV_API_KEY: 'fixture' }),
-  )
-})
-test('OpenRouter käyttää vain nimettyä tarjoajaa, verkkokutsu on sidottu ennalta määrättyyn osoitteeseen', async () => {
-  const config = configuration({
-    VV_PROVIDER: 'openrouter',
-    VV_ROUTER_ONLY: 'example',
-    VV_API_KEY: 'fixture',
-    VV_MODEL: 'example/test',
-  })!
-  const send: typeof fetch = async (_url, init) => {
+  assert.throws(() => configuration({ VV_MODEL: 'other' }))
+  let n = 0
+  const call = transport(config, async (url, init) => {
+    n++
+    assert.equal(String(url), 'https://openrouter.ai/api/v1/chat/completions')
     assert.deepEqual(JSON.parse(String(init?.body)).provider, {
-      only: ['example'],
+      only: ['amazon-bedrock/eu-west-1'],
       allow_fallbacks: false,
+      data_collection: 'deny',
     })
     assert.equal(init?.redirect, 'error')
     assert.equal(new Headers(init?.headers).get('authorization'), 'Bearer fixture')
-    return Response.json({})
+    return new Response('secret upstream diagnostic', { status: 503 })
+  })
+  const request = { body: JSON.stringify({ model: haiku }) }
+  const out = await call(config.base + '/chat/completions', request)
+  assert.ok(!(await out.text()).includes('secret upstream'))
+  await assert.rejects(() => call('https://example.org/', request))
+  assert.equal(n, 1)
+})
+test('Imported and edited free text cannot enter the model prompt', () => {
+  const idea = {
+    ...examples[0],
+    purpose: 'PRIVATE-CANARY',
+    open_questions: ['PRIVATE-CANARY'],
+    case_id: 'PRIVATE-CANARY',
   }
-  const request = transport(config, send)
-  await request('https://openrouter.ai/api/v1/chat/completions', { body: '{}' })
-  await assert.rejects(() => request('https://example.org/', { body: '{}' }))
+  const payload = modelInput(idea, assess(idea, 'intake'))
+  assert.equal(payload.idea, undefined)
+  assert.ok(!JSON.stringify(payload).includes('PRIVATE-CANARY'))
+  assert.ok(modelInput(examples[0], assess(examples[0], 'screen')).idea)
 })
-test('Azure Responses lähettää avaimen oikeaan otsakkeeseen ja pyytää tallennuksen pois', async () => {
-  const config = configuration({
-    VV_PROVIDER: 'azure',
-    VV_BASE_URL: 'https://example.openai.azure.com/openai/v1',
-    VV_MODEL: 'example',
-    VV_API_MODE: 'responses',
-    VV_API_KEY: 'fixture',
-  })!
-  await transport(config, async (_url, init) => {
-    const headers = new Headers(init?.headers)
-    assert.equal(headers.get('api-key'), 'fixture')
-    assert.equal(headers.get('authorization'), null)
-    assert.equal(JSON.parse(String(init?.body)).store, false)
-    return Response.json({})
-  })(config.base + '/responses', { body: '{}' })
+test('Unverified citation, approval or malformed model answer is rejected', () => {
+  const rows = assess(examples[0], 'screen')
+  for (const answer of [
+    '{}',
+    '[]',
+    JSON.stringify({
+      source: 'bad',
+      analysis: 'Tämä on virheellinen vastaus.',
+      question: 'Mitä seuraavaksi?',
+    }),
+    JSON.stringify({
+      source: 'dpia',
+      analysis: 'Käsittely on hyväksytty automaattisesti.',
+      question: 'Mitä seuraavaksi?',
+    }),
+  ])
+    assert.throws(() => validateAnswer(answer, rows))
 })
-test('Malli voi järjestää vain tunnetut puutteet', () => {
-  assert.deepEqual(validateOrder('["risk","purpose"]', ['purpose', 'risk']), ['risk', 'purpose'])
-  for (const value of ['[]', '["risk","risk"]', '["approved"]', 'tietosuoja hyväksytty'])
-    assert.throws(() => validateOrder(value, ['purpose', 'risk']))
-})
-test('Täydellinen syöte ei laukaise mallikutsua ja Mastra käsittelee synteettisen Chat-vastauksen', async () => {
+test('Mastra executes the stage agent, bound transport and answer validation', async () => {
   let calls = 0
-  const config = configuration({
-    VV_PROVIDER: 'compatible',
-    VV_MODEL: 'test',
-    VV_BASE_URL: 'http://127.0.0.1:10000/v1',
-  })!
-  const prioritize = makePrioritizer(config, async (_url, init) => {
+  const resultText = JSON.stringify({
+    source: 'dpia',
+    analysis: 'Laajuus vaikuttaa alustavaan arvioon. Tarkista ilmoitetun laajuuden peruste.',
+    question: 'Miten arvioitu käyttäjämäärä on laskettu?',
+  })
+  const flow = buildWorkflow(config, [], async (_, init) => {
     calls++
-    const request = JSON.parse(String(init?.body))
-    assert.equal(request.model, 'test')
-    const text = '["safeguard","retention"]'
-    if (!request.stream)
-      return Response.json({
-        id: 'test',
-        model: 'test',
-        created: 1,
-        choices: [
-          { index: 0, message: { role: 'assistant', content: text }, finish_reason: 'stop' },
-        ],
-      })
-    const chunks = [
-      { delta: { role: 'assistant', content: text }, finish_reason: null },
-      { delta: {}, finish_reason: 'stop' },
-    ]
-    const lines = chunks
-      .map(
-        (c) =>
-          'data: ' +
-          JSON.stringify({ id: 'test', model: 'test', created: 1, choices: [{ index: 0, ...c }] }) +
-          '\n\n',
-      )
-      .join('')
-    return new Response(lines + 'data: [DONE]\n\n', {
-      headers: { 'Content-Type': 'text/event-stream' },
+    const req = JSON.parse(String(init?.body))
+    assert.equal(req.model, haiku)
+    assert.ok(req.tools.length > 0)
+    return Response.json({
+      id: 'fixture',
+      model: haiku,
+      created: 1,
+      choices: [
+        { index: 0, message: { role: 'assistant', content: resultText }, finish_reason: 'stop' },
+      ],
     })
   })
-  assert.deepEqual(await prioritize('documented'), [])
-  assert.equal(calls, 0)
-  assert.deepEqual(await prioritize('open'), ['safeguard', 'retention'])
+  const result = await (
+    await flow.createRun()
+  ).start({ inputData: { idea: examples[0], stage: 'screen', useAI: true } })
+  assert.equal(result.status, 'success')
+  if (result.status === 'success') assert.equal(result.result.ai?.source, 'dpia')
   assert.equal(calls, 1)
 })
-test('Mastra käyttää Responses-reittiä ja purkaa synteettisen vastauksen', async () => {
-  const config = configuration({
-    VV_PROVIDER: 'compatible',
-    VV_MODEL: 'test',
-    VV_API_MODE: 'responses',
-    VV_BASE_URL: 'http://127.0.0.1:10000/v1',
-  })!
-  const prioritize = makePrioritizer(config, async (url, init) => {
-    assert.equal(String(url), 'http://127.0.0.1:10000/v1/responses')
-    assert.equal(JSON.parse(String(init?.body)).store, false)
-    return Response.json({
-      id: 'resp_test',
-      object: 'response',
-      created_at: 1,
-      model: 'test',
-      status: 'completed',
-      output: [
-        {
-          type: 'message',
-          id: 'msg_test',
-          role: 'assistant',
-          status: 'completed',
-          content: [{ type: 'output_text', text: '["retention","safeguard"]', annotations: [] }],
-        },
-      ],
-      usage: { input_tokens: 2, output_tokens: 2, total_tokens: 4 },
-    })
+test('Hosted edition sends only controlled vocabulary, rejects unknown types and arbitrary text', async () => {
+  const { makeProfile, fromProfile } = await import('../src/profile.ts')
+  const edited = {
+    ...examples[1],
+    case_id: 'NEVER-TRANSMIT',
+    purpose: 'NEVER-TRANSMIT Päättelee työntekijän tunnetilaa kameran kuvasta.',
+  }
+  const profile = makeProfile(edited)
+  assert.ok(!JSON.stringify(profile).includes('NEVER-TRANSMIT'))
+  assert.ok(assess(fromProfile(profile), 'intake').some((f) => f.source === 'emotion'))
+  for (const invalid of [
+    { ...profile, more: 'unsafe' },
+    { ...profile, fields: ['unsafe'] },
+    { ...profile, concepts: ['unsafe'] },
+  ])
+    assert.throws(() => fromProfile(invalid))
+})
+test('RAG returns an actual law passage and fragment URL, only law excerpts enter the model tool', async () => {
+  const { searchIndex } = await import('../server/index.ts')
+  const { lawSearch } = await import('../server/skills.ts')
+  const { readFile } = await import('node:fs/promises')
+  const index = JSON.parse(
+    await readFile(new URL('../server/public-law.json', import.meta.url), 'utf8'),
+  )
+  index.documents.push({
+    id: 'guide:test',
+    kind: 'guidance',
+    title: 'harjoitus',
+    section: 'Tietojen dokumentaatio',
+    text: 'GUIDE-CANARY riskienhallinta valvonta',
+    url: 'https://example.org/',
   })
-  assert.deepEqual(await prioritize('open'), ['retention', 'safeguard'])
+  const hits = searchIndex(index, examples[2], 'screen', assess(examples[2], 'screen'))
+  assert.ok(hits.some((h) => h.url.includes('#art_22') && h.excerpt.length > 30))
+  const tool = lawSearch(['automated'], hits)
+  const output = await tool.execute!({ id: 'automated' }, {} as never)
+  assert.ok(JSON.stringify(output).includes('#art_22'))
+  assert.ok(!JSON.stringify(output).includes('GUIDE-CANARY'))
 })

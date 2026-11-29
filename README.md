@@ -1,19 +1,18 @@
 # Vaikutusvahti
 
-Tietosuoja-asiantuntija tarkistaa, mitä kuvitteellisesta tilavarausten muutoslokista tiedetään ennen varsinaista vaikutustenarviointia. Demo löytää lähtötietojen puutteet, näyttää näytön alkuperän ja tallentaa ihmisen perusteleman jatkotoimen. Kahdella valmiilla tapauksella voi kokeilla koko polun ilman tunnuksia.
+Tietosuoja-asiantuntijan työpöytä synteettisen idean alustavaan arviointiin. Haastattelussa itsenäisesti arvioitava minimidemo on lähtötietojen keruu ja puutteiden tunnistus. Seulonta sekä riskien ja suojatoimien luonnostelu ovat kokeiltavia jatkovaiheita. Ihminen tarkistaa lähteet ja perustelee seuraavan toimen. Rekisterinpitäjä vastaa päätöksestä.
 
-[Avaa synteettinen demo](https://jukakoski.github.io/vaikutusvahti-demo/)
+[Avaa GitHub Pagesin staattinen demo](https://jukakoski.github.io/vaikutusvahti-demo/)
 
-## Kokeile kahdessa minuutissa
+## Kokeile kolmessa minuutissa
 
-1. Avaa **Puutteellinen luonnos**. Kolmessa viidestä kohdasta on kuvaus. Säilytysaika puuttuu ja suojaustoimen testinäyttö on epävarma. Avaa havainto nähdäksesi perustelun.
-2. Valitse arvioijan rooli ja kirjaa täydennyspyyntö. Perustele esimerkiksi, kenen pitää toimittaa poistotestin näyttö. Vapaaseen perusteluun kuuluu vain harjoitustietoa.
-3. Vaihda **Täydennettyyn luonnokseen**. Poistotesti ja pääsynrajaustesti ovat nyt lähteinä. Kirjaa siirto asiantuntijan jatkoarvioon, jos pidät lähtötietoja riittävinä.
-4. Tarkista aikaleimatut tapahtumat ja tallenna historia JSON-muodossa. Sivun uudelleenlataus aloittaa uuden istunnon.
+1. Valitse keramiikkapajan paikkavaihto, tuo synteettinen JSON tai valitse **Uusi tapaus**. Tarkasta 18 kenttää. Totuusarvoissa erotetaan *Ei annettu*, *Kyllä* ja *Ei*. Lista-arvoja voi lisätä ja poistaa riveittäin.
+2. Paina **Arvioi lähtötiedot**. Palvelinversiossa AI arvioi tapausta. Sääntöarvio on erikseen nimetty vaihtoehto. Avaa havainnon lakikohta. Tarkista seuraava tehtävä ja sen vastuurooli. Kokeile myös tunnetulkkia ja avustushakemuksen automaattiratkaisua. Niissä ilmenee eri oikeudellinen este.
+3. Siirry mihin tahansa vaiheeseen. Kirjaa tuloksen yhteydessä tarkistajan rooli, perustelu ja jatkotoimi. Vihreä merkki kertoo nykyversion AI-arvion ihmistarkistuksesta. Tulosta tarkistettu yhteenveto tai tallenna se tulostusikkunasta PDF-tiedostoksi. Muutos lähtötietoihin vanhentaa aikaisemmat tulokset. Sivun päivitys tyhjentää istunnon.
 
-## Käynnistä paikallisesti
+## Paikallinen täysi versio
 
-Käytä Node.js 24:ää (vähintään 24.14). Tarkistuksissa käytetään versiota 24.22.1.
+Tarvitset Node.js 24:n (vähintään 24.14). Peruskäynnistys toimii mukana toimitetulla julkisten lakikohtien indeksillä.
 
 ```sh
 npm ci --ignore-scripts
@@ -21,40 +20,28 @@ npm run build
 npm start
 ```
 
-Avaa http://127.0.0.1:4181. Pages ja paikallisen palvelimen oletustila käyttävät samoja viittä ennalta määrättyä näytön kohtaa. Vaihtoehtoinen Mastra-agentti pyytää kielimallia järjestämään avoimet kysymykset. Painike tulee näkyviin, kun palvelimen malliasetukset on annettu ja tarkastuksessa on puutteita.
+Avaa [paikallinen työpöytä](http://127.0.0.1:4181/). Anna OpenRouter-avain omassa päätteessä komennolla `npm run avain` tai aseta palvelinprosessin `OPENROUTER_API_KEY`. Paikallinen avaintiedosto luodaan käyttöoikeudella 0600. Käytä vain harjoitustietoja.
 
-| VV_PROVIDER | VV_BASE_URL | VV_MODEL | Lisäasetukset |
-|---|---|---|---|
-| compatible | Ylläpitäjän valitsema OpenAI-yhteensopiva v1-osoite | Mallin tunnus | VV_API_MODE=chat tai responses. HTTP sallitaan vain loopback-osoitteelle. |
-| azure | https://OMA-RESURSSI.openai.azure.com/openai/v1 tai vastaava services.ai.azure.com | Foundry-deploymentin nimi | VV_API_MODE=chat tai responses. Palvelimen avain lähetetään api-key-otsakkeessa. |
-| openrouter | Kiinteä OpenRouterin virallinen v1-osoite | Palvelussa käytettävä mallin tunnus | VV_ROUTER_ONLY on pakollinen pilkuilla eroteltu tarjoajien lista. Jokainen kutsu rajaa tarjoajat ja asettaa allow_fallbacks=false. |
+**Paikallinen lähdekirjasto.** Asenna Python 3.10+ ja `python3 -m pip install -r scripts/requirements.txt` omaan virtuaaliympäristöön. Aseta `.env.local`-tiedostoon `VV_LEGAL_PDF` ja `VV_ETHICS_PDF` paikallisten PDF-tiedostojen absoluuttisiksi poluiksi. Tarvittaessa aseta `VV_PYTHON` virtuaaliympäristön Pythonin poluksi. Aja `npm run index` ja käynnistä palvelin uudelleen. Indeksointi lukee eettisen liitteen julkiset viitelinkit, ajantasaiset Finlex-pykälät sekä EU:n julkaisutoimiston lakitekstit. Indeksi sijaitsee tämän koneen ohitetussa `.local-data`-hakemistossa. Liitesivut luetaan muistiin käynnistettäessä. [Lähdehaun ja mallireitin toteutus](ADR.md)
 
-Anna tarvittava VV_API_KEY paikallisen prosessin salaisuuksien hallinnan kautta. Tarkista endpoint, mallin saatavuus, reititys, sopimus ja kustannus ennen ensimmäistä ulkoista kutsua. Komento alla käyttää avaimetonta paikallista palvelinta, jonka käyttäjä käynnistää erikseen.
+## Julkaisutasot
 
-```sh
-VV_PROVIDER=compatible VV_API_MODE=chat VV_BASE_URL=http://127.0.0.1:1234/v1 VV_MODEL=PAIKALLINEN_MALLI npm start
-```
+| Versio | Arviointi | Lähteet ja tiedonkulku |
+|---|---|---|
+| Paikallinen | Mastra, kolme vaiheohjetta, Claude Haiku 5.5 tai erikseen valittu sääntöarvio | Oma selain ja loopback-palvelin käsittelevät tapausta. Mallille lähtee julkinen esimerkki tai rajattu luokitus sekä julkista lakitietoa. |
+| GitHub Pages | Sääntöpohjainen staattinen demo | Selain hoitaa tuonnin, vaiheet, tarkistukset ja tulostuksen. |
+| Next.js-palvelinjulkaisu | Reaaliaikainen AI suojatulla palvelinreitillä | Selain muodostaa tuonnista luokituksen. Palvelin hyväksyy valmiin esimerkin tunnuksen tai rajatut luokitukset. Julkaistava lakihakemisto sisältää vain julkisia säädöskohtia. |
 
-## Toteutus ja riskit
+Palvelinjulkaisun komennot ovat `npm run build:hosted` ja `npm run start:hosted`. Anna palvelimelle salaisuuksina `OPENROUTER_API_KEY` sekä `VV_DEMO_ACCESS` (demon käyttökoodi). `VV_PUBLIC_ORIGIN` määrittää tarvittaessa julkisen HTTPS-osoitteen välityspalvelimen takana. Malli on lukittu tunnukseen `anthropic/claude-haiku-5.5`, OpenRouterin yleiseen yhdyskäytävään ja tarjoajaan `amazon-bedrock/eu-west-1`. Varareitit on estetty. [OpenRouterin EU-mallin päätepisteet](https://eu.openrouter.ai/api/v1/models/anthropic/claude-haiku-5.5/endpoints)
 
-Codex tuotti sovelluskoodin, synteettiset kuvaukset, ohjeet ja testit. Ajonaikainen agentti saa palvelimen omista kahdesta tapauksesta johdetut avoimet kohdat. Se ei saa ihmisen kirjoittamaa perustelua. Selaimessa käyttöliittymä näyttää vain hyväksyttyihin tunnisteisiin liittyvät kysymykset. Asiantuntija arvioi aineiston paikkansapitävyyden, käsittelyn oikeusperustan, jäännösriskin ja jatkotoimen. Pelkkä lähdemerkintä voi antaa virheellisen turvallisuuden tunteen. Avaa lähdekuvaus ja pyydä todellinen näyttö ennen päätöstä.
+## Testit ja rajat
 
-Prototyypin historia on käyttäjän muokattavissa. Rooli valitaan demossa ilman tunnistautumista. Tuotantokäyttö vaatisi todennetut henkilöllisyydet, käyttöoikeudet, säilytyskäytännöt ja muutoksilta suojatun lokin. Seuraavassa kokeessa voitaisiin mitata tarkastukseen kuluva aika ja asiantuntijan löytämien kriittisten puutteiden osuus ennen laajempaa investointia.
+Codex toteutti sovelluksen, itse kirjoitetut esimerkit ja testit. TypeScript, Next.js, React ja shadcn/ui:n Radix-välilehdet muodostavat käyttöliittymän. Mastra hoitaa lähdehaun ja varsinaisen malliarvion palvelimella. GitHub Actions ajaa lintin, tyypityksen, yksikkö- ja selaintestit, riippuvuusauditoinnin, Semgrepin sekä Gitleaksin Git-historialle ja Pages-koosteelle. Yksityisen tiedoston ja muistiinpanon tuontikoe ajetaan vain paikallisesti antamalla testiprosessille `VV_TEST_CASE` ja `VV_TEST_NOTE`. [Tarkistusten ajohistoria](https://github.com/jukakoski/vaikutusvahti-demo/actions)
 
-[Arkkitehtuuri ja tiedon reititys](ADR.md) · [GDPR 35 artikla](https://eur-lex.europa.eu/eli/reg/2016/679/oj) · [Tietosuojavaltuutetun ohje](https://tietosuoja.fi/vaikutustenarviointi)
+Suurin riski on liian varma arvio niukasta kuvauksesta. Sanastohaku voi ohittaa merkityksen tai löytää epärelevantin kohdan. Malli voi tulkita oikeankin lähteen väärin. Rooli ja tarkistus ovat harjoituksen omia kirjauksia. Seuraavassa kokeessa riippumaton tietosuoja-asiantuntija vertaisi varoituksia ja perusteluja omiin arvioihinsa sekä mittaisi puuttuvien kriittisten havaintojen osuuden.
 
-## Tarkistukset
+## Docker Compose
 
-```sh
-npm run lint
-npm run typecheck
-npm test
-npm run build
-npx playwright install chromium --only-shell
-npm run test:browser
-npm audit --audit-level=high
-```
+Tee palvelimelle käyttöoikeudella 0600 luettava `.env` ja anna siinä `OPENROUTER_API_KEY` ja `VV_DEMO_ACCESS`. Aja samassa hakemistossa `docker compose up -d --build`. Sovellus kuuntelee portissa 3000. Ohjaa oman domainin HTTPS-liikenne porttiin 3000 ja välitä alkuperäinen Host-otsake tai määritä `VV_PUBLIC_ORIGIN`. Käyttökoodi suojaa maksullista mallireittiä. Julkinen HTTP-osoite näyttää lomakkeen ja sääntöarvion. Käyttökoodin voi lähettää HTTPS-yhteydellä tai SSH-tunnelin kautta paikallisosoitteesta.
 
-GitHub Actions ajaa lisäksi Semgrepin projektisäännöillä ja Gitleaksin Git-historialle ja julkaistaville tiedostoille. Pages saa vain dist-kansion. Koekäytössä todennettiin paikallinen Qwen3-0.6B Chat Completions -reitti MLX:llä. OpenRouterin ja Azuren viestimuoto tarkistetaan simuloidulla HTTP-kuljetuksella. Pilvitilien toimivuus riippuu käyttäjän avaimesta ja deploymentista.
-
-[Tarkistusten ajohistoria](https://github.com/jukakoski/vaikutusvahti-demo/actions)
+Pienen palvelimen kuorman keventämiseksi kuvan voi rakentaa toisella koneella kohteen arkkitehtuurille, siirtää komennolla `docker save` ja ladata palvelimella komennolla `docker load`. Käynnistä valmis kuva komennolla `docker compose up -d --no-build`. Malliavain annetaan vasta käynnistyksessä. Dockerin rakennuskonteksti sisältää erikseen luetellut sovellustiedostot.

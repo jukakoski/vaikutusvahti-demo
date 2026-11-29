@@ -1,0 +1,43 @@
+import { createTool } from '@mastra/core/tools'
+import { z } from 'zod'
+import type { Stage } from '../src/case.ts'
+import { sources, type SourceId } from '../src/sources.ts'
+
+export const skills: Record<Stage, { name: string; instruction: string }> = {
+  intake: {
+    name: 'Lähtötietojen tarkastus v1',
+    instruction:
+      'Vertaa tarkoitusta, tietoryhmiä, käsittelyketjua ja valvontaa. Erota tyhjä kenttä, nimenomainen ei, ristiriita ja pelkkä suunnitelma. Valitse yksi olennainen puute tai ristiriita ja perustele, mitä sen selvittäminen muuttaisi tässä ideassa.',
+  },
+  screen: {
+    name: 'DPIA-kynnyksen seulonta v1',
+    instruction:
+      'Arvioi rekisteröityjen asemaa, tietojen luonnetta, laajuutta, tarkoitusta ja päätösten vaikutusta yhdessä. Punnitse korkean riskin puolesta ja sitä vastaan puhuvaa näyttöä. Kerro mitä lisätietoa rekisterinpitäjä tarvitsee ennen perusteltua ratkaisua.',
+  },
+  risk: {
+    name: 'Henkilöriskin ja suojatoimen luonnostelu v1',
+    instruction:
+      'Muodosta ketju virhetilanteesta yksilölle aiheutuvaan seuraukseen. Ehdota tähän ideaan soveltuva suoja, testitapa ja vastuurooli. Nimeä jäljelle jäävä epävarmuus. Pidä suunniteltu suoja ja todennettu tulos erillään.',
+  },
+}
+import type { IndexedRef } from '../src/review.ts'
+export function lawSearch(allowed: SourceId[], hits: IndexedRef[]) {
+  return createTool({
+    id: 'lawSearch',
+    description:
+      'Hae tapauksen ja vaiheen julkisen lakikohdan tiivistelmä ja virallinen viite ennen kuin perustat siihen johtopäätöksen. Käytä lähteen id:tä.',
+    inputSchema: z.object({ id: z.string() }),
+    execute: async ({ id }) => {
+      const key = allowed.find((x) => x === id)
+      return key
+        ? {
+            id: key,
+            ...sources[key],
+            provisions: hits
+              .filter((h) => h.kind === 'law' && h.topic === key)
+              .map((h) => ({ section: h.section, url: h.url, text: h.excerpt })),
+          }
+        : { error: 'Valitse tapauksen mukana annettu lähdetunnus.' }
+    },
+  })
+}

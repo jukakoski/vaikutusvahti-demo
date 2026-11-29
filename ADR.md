@@ -1,34 +1,13 @@
-# Päätös · staattinen demo ja paikallinen mallipalvelin
+# Arvioinnin tietovirta
 
-## Rajaus
+**Paikallinen versio.** Selain lukee synteettisen JSONin ja säilyttää lomakkeen, vaiheiden tulokset ja ihmisarvion istunnon muistissa. Palvelin kuuntelee loopback-osoitetta ja tarkistaa pyynnön koon, tyypin, alkuperän sekä kenttärakenteen. Mastran työnkulku tuottaa ensin sääntöhavainnot ja hakee lähteet. Toinen askel suorittaa valitun vaiheen mallitehtävän tai nimenomaisesti pyydetyn sääntöarvion. Muuttunut versio hylkää myöhässä saapuvan tuloksen. Tulostus näyttää ainoastaan nykyiselle versiolle kirjatut tarkistukset.
 
-DPIA:n valmistelija näkee havaintokohtaiset lähteet ja voi pyytää puuttuvan tiedon omistajalta. Käytössä on viisi valmiiksi luokiteltua näyttökohtaa. Vapaamuotoisten asiakirjojen tulkinta vaatisi erillisen aineiston, riskinarvioinnin ja validoinnin. GDPR:n 35(7)(a–d) näkyy tarkoituksen, suhteellisuuden, henkilölle aiheutuvan riskin ja suojaustoimen kentissä. Tarpeellisuutta havainnollistetaan myös säilytysajalla. Työkalu tekee näiden kenttien läsnäolon tarkistuksen. DPIA:n tarve, kuulemiset, jäljelle jäävän riskin hyväksyntä sekä tarvittava ennakkokuuleminen ovat rekisterinpitäjän ja asiantuntijoiden jatkoprosessia.
+**Agentin arviointiohjeet.** Kolme palvelinpuolista ohjetta ohjaavat erikseen puutteiden ja ristiriitojen tunnistamista, vaikutustenarvioinnin kynnyksen punnintaa sekä henkilölle aiheutuvan haitan, suojatoimen ja testin luonnostelua. Agentti tuottaa oman perustelun ja tarkentavan kysymyksen. Lähdetunnus validoidaan vaiheen sallituista lähteistä. Mallin vastaus ei voi poistaa sääntövaroitusta, muuttaa lomaketta tai kirjata ihmisen tarkistusta. Luonnollisen kielen tarkistus ei takaa vastauksen oikeudellista oikeellisuutta.
 
-## Komponentit ja datavirta
+**Haku.** Indeksointi jäsentää Finlexin suomenkieliset XML-lähteet pykäliksi ja EU:n julkaisutoimiston lähteet artikloiksi. Finlex-version päiväys verrataan säädössivun ajantasaversion tunnukseen. EU-versiot on yksilöity indeksin muodostajassa. Lähdekokoelman ylläpitäjä tarkistaa uudet konsolidoinnit ennen säädöspäivitystä. Eettisen liitteen julkiset HTTPS-viitteet luetaan PDF-annotaatioista. Linkitetyt sivut jaetaan otsikoituihin tekstijaksoihin. Haun suljettu verkkotunnusluettelo rajoittaa sekä alkuperäisiä että uudelleenohjattuja osoitteita. Paikallinen hakemisto ja yksityiset sivutekstit pysyvät versionhallinnan ulkopuolella.
 
-```mermaid
-flowchart TD
-  P[GitHub Pages tai paikallinen selain] --> F[Synteettinen tapaus ja lähteet]
-  F --> Q[Sääntöpohjaiset havainto- ja kysymysrivit]
-  Q --> H[Ihmisen arvio ja perustelu]
-  H --> A[Istunnon tapahtumat ja JSON-vienti]
-  F -->|Paikallinen painike lähettää tapaustunnuksen| N[Loopback Node-palvelin]
-  N --> M[Mastra-agentti]
-  M -->|Synteettiset puutteet| L[Etukäteen valittu LLM-reitti]
-  L --> V[JSON-järjestyksen tarkistus]
-  V --> Q
-```
+**Tuloksen lähteet.** Havaintotyyppi ohjaa ensisijaiseen säädöskohtaan. Suomen kielen sana-alkuihin perustuva haku vertaa lisäksi tarkoitusta, tietoryhmiä ja vaiheen kysymyksiä indeksin tekstikohtiin. Liitteet pisteytetään sivuittain. Tulos näyttää lähdetyypin, lakikohdan tai sivun ja avattavan lähteen. Täydentävät verkko-ohjeet näkyvät taustana. Mallin lähdetyökalu palauttaa vain sallittuja julkisen lain kohtia. Avain tai vapaa lomaketeksti eivät ole lähdetyökalun parametreja.
 
-GitHub Pages tarjoaa staattisia tiedostoja. Paikallinen Node-prosessi pitää salaisuuden ja reititysvalinnan palvelimella. Julkisella sivulla ei ole mallikutsua, tunnusten syöttökenttää, analytiikkaa tai pysyvää selaintallennusta. GitHub käsittelee verkkosivun tarjoamisen yhteydessä omat käyttölokinsa. Ihmisarvio pysyy selaimen muistissa, ellei käyttäjä itse tallenna JSON-tiedostoa.
+**Pilviraja.** Julkisen esimerkin tarkka vastaavuus sallii sen lähettämisen mallille. Kaikista muista tapauksista välitetään rajattuja kenttätiloja ja luokkia. Yksityisten liitteiden teksti, niiden julkisista viitelinkeistä ladattu aineisto, käyttäjän vapaa teksti ja ihmisen perustelu eivät kuulu mallipyyntöön. Mallipalvelun endpoint, malli ja Bedrock-reitti ovat kiinteitä. HTTP-uudelleenohjaukset ja tarjoajafallback on estetty. Virhetilanne näkyy käyttäjälle. Reittivalinta ei yksin osoita sopimusehtojen, lokituksen tai säilytysaikojen soveltuvuutta tuotantoon.
 
-Mastra 1.86.0 ja OpenAI-mallisovitin 3.0.147 yhdistävät yhteensopivan Chat Completions- tai Responses-rajapinnan samaan käyttötapaukseen. Agentilla ei ole tiedosto-, haku-, julkaisu- tai hyväksyntätyökaluja. Se näkee ainoastaan avointen kenttien tunnisteet, tilat, kysymykset ja synteettiset kuvaukset. Kutsu kestää enintään 40 sekuntia. Täydellinen tapaus ei käynnistä mallia. Vastaus saa vaihtaa vain tunnettujen kysymysten järjestystä. Puuttuvat, vieraat tai toistuvat tunnisteet hylätään. Virhetilanne palauttaa selaimen sääntöpohjaiseen näkymään.
-
-## Luottamusrajat ja kompromissit
-
-- Paikallinen palvelin sitoutuu loopback-osoitteeseen. Se tarkistaa Host- ja Origin-otsakkeet, sisällön tyypin, rungon koon ja tapaustunnuksen. Samanaikaisia mallikutsuja voi olla yksi. Käyttäjän vapaata tekstiä, URL-osoitetta, mallia tai tarjoajaa ei hyväksytä selaimesta palvelimen asetuksiksi.
-- Ylläpitäjän konfiguroima HTTPS-osoite saa avaimen ja synteettiset kentät. Virheellinen osoite voi paljastaa avaimen. Käytä rajattua avainta, varmista osoitteen omistaja ja kustannusrajat sekä kierrätä avain tarvittaessa. HTTP ja avaimeton käyttö on rajattu paikalliselle palvelulle. Uudelleenohjaukset on estetty. Palvelimen virhe ei välitä palveluntarjoajan virherunkoa selaimelle.
-- OpenRouter saa pyynnön välittäjänä ja valitsee vain sallitut tarjoajat. Estetty fallback ja Responses-parametri store=false eivät yksin takaa säilytysaikaa, EU-sijaintia tai käsittelysopimusta. Azure-reitillä resurssi, deployment ja sen alue ovat ylläpitäjän valintoja. Muulle yhteensopivalle palvelulle sopimus on tarkistettava erikseen.
-- Mastra kasvattaa palvelinriippuvuuksia tässä pienessä kokeessa. Sen arvoa arvioidaan mittaamalla, muuttaako kysymysten priorisointi asiantuntijan ajankäyttöä tai havaintojen laatua. Sääntöpohjainen vaihtoehto toimii ilman mallikuluja vertailukohtana.
-- CI:n tarkistusjobilla on vain lukuoikeus. Vasta hyväksytyn main-haaran jälkeen erillinen Pages-julkaisu saa pages:write- ja id-token:write-oikeudet. Testien, lokien, lähdekoodin, raporttien ja asetusten sijasta ladattava julkaisuarkisto sisältää kolme selaintiedostoa.
-
-[GitHub Pages](https://docs.github.com/en/pages/getting-started-with-github-pages/what-is-github-pages) · [Mastran agentit](https://mastra.ai/docs/agents/overview) · [OpenRouterin reititys](https://openrouter.ai/docs/guides/routing/provider-selection) · [Microsoft Foundryn v1-rajapinta](https://learn.microsoft.com/en-us/azure/foundry/openai/api-version-lifecycle)
+**Verkkoversio.** Next.js:n palvelinreitti hyväksyy vain ennalta määritellyn luokitusrakenteen ja käyttökoodin. Paikallisten liitteiden haku kuuluu työaseman versioon. Julkaistava säädösotos sisältää 16 suomenkielistä virallista artiklaa tai pykälää. GitHub Pagesin julkaisuhakemistossa on ainoastaan staattinen sovellus. GitHub toimittaa staattiset tiedostot ja käsittelee sivupyyntöjensä käyttölokit. Julkaisuprosessi ei tarvitse mallipalvelun avainta.
