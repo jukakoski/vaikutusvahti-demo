@@ -30,8 +30,9 @@ import { Tabs, TabsList, TabsTrigger, TabsContent } from './ui/tabs'
 import { stageNotice } from '../src/stage-notice'
 import { makeProfile } from '../src/profile'
 import { readAssessment, streamType, type LiveProgress } from '../src/assessment-events'
-import { CompletedSteps, RunStatus, formatDuration } from './run-status'
+import { CompletedSteps, RunStatus, formatDuration, progressMessage } from './run-status'
 import { WorkspacePanels } from './ui/resizable'
+import type { MobilePane } from './ui/mobile-workspace'
 import Editor from './editor'
 import {
   Results,
@@ -47,7 +48,11 @@ const pages = process.env.NEXT_PUBLIC_EDITION === 'pages'
 const hosted = process.env.NEXT_PUBLIC_EDITION === 'hosted'
 const actionsUrl = 'https://github.com/jukakoski/vaikutusvahti-demo/actions/'
 const releaseRun = process.env.NEXT_PUBLIC_RELEASE_RUN
-const releaseUrl = actionsUrl + (releaseRun && /^\d+$/.test(releaseRun) ? 'runs/' + releaseRun : 'workflows/verify.yml')
+const releaseUrl =
+  actionsUrl +
+  (releaseRun && /^\d+$/.test(releaseRun) ? 'runs/' + releaseRun : 'workflows/verify.yml')
+const shortStageTitles = { intake: 'Lähtötiedot', screen: 'DPIA-seulonta', risk: 'Riskit' }
+const reasonError = 'Kirjoita vähintään 12 merkin perustelu ja jatkotoimi.'
 const icons = { intake: ClipboardList, screen: Scale, risk: Shield }
 function status(r: Run | undefined, rev: number) {
   if (!r) return 'Aloittamatta'
@@ -59,6 +64,11 @@ export default function Workspace() {
   const [idea, setIdea] = useState<Idea>(examples[0]),
     [stage, setStage] = useState<Stage>('intake'),
     [selection, select] = useState('0')
+  const [mobileView, setMobileView] = useState<MobilePane>('form')
+  function changeStage(next: Stage) {
+    setStage(next)
+    setMobileView(next === 'intake' ? 'form' : 'results')
+  }
   const [rev, setRev] = useState(0),
     version = useRef(0),
     file = useRef<HTMLInputElement>(null),
@@ -94,7 +104,7 @@ export default function Workspace() {
     select(key)
     setRuns({})
     setHistory([])
-    setStage('intake')
+    changeStage('intake')
   }
   function mayReplace() {
     return (
@@ -178,7 +188,7 @@ export default function Workspace() {
         requestAnimationFrame(() =>
           document
             .querySelector<HTMLElement>(
-              `[role=tabpanel][data-stage="${s}"] :is(.screening-outcome,.output)`,
+              `[role=tabpanel][data-stage="${s}"] .assessment-panels :is(.screening-outcome,.output)`,
             )
             ?.focus(),
         )
@@ -203,7 +213,7 @@ export default function Workspace() {
   function review(s: Stage) {
     const reason = (reasons[s] ?? '').trim()
     if (reason.length < 12) {
-      setErrors((old) => ({ ...old, [s]: 'Kirjoita vähintään 12 merkin perustelu ja jatkotoimi.' }))
+      setErrors((old) => ({ ...old, [s]: reasonError }))
       return
     }
     const run = runs[s]
@@ -302,7 +312,7 @@ export default function Workspace() {
               {notice}
             </p>
           )}
-          <Tabs className="stage-tabs" value={stage} onValueChange={(v) => setStage(v as Stage)}>
+          <Tabs className="stage-tabs" value={stage} onValueChange={(v) => changeStage(v as Stage)}>
             <TabsList aria-label="Arviointivaiheet">
               {order.map((s, i) => {
                 const r = runs[s],
@@ -316,7 +326,8 @@ export default function Workspace() {
                     <Icon size={20} />
                     <span>
                       <b>
-                        {i + 1}. {stages[s].title}
+                        {i + 1}. <span className="stage-long-title">{stages[s].title}</span>
+                        <span className="stage-short-title">{shortStageTitles[s]}</span>
                       </b>
                       <small className={checked ? 'checked' : ''}>
                         {busy === s ? (
@@ -341,7 +352,10 @@ export default function Workspace() {
                           ) : (
                             <Check size={15} aria-hidden="true" />
                           )}
-                          {notice.label}
+                          <span className="stage-long-title">{notice.label}</span>
+                          <span className="stage-short-title">
+                            {notice.warning ? 'Huomioitavaa' : 'Ei varoituksia'}
+                          </span>
                         </small>
                       )}
                     </span>
@@ -352,6 +366,22 @@ export default function Workspace() {
             <TabsContent value={s} data-stage={s} className="workspace-tab">
               <WorkspacePanels
                 stage={s}
+                mobile={{
+                  view: mobileView,
+                  onViewChange: setMobileView,
+                  assistantLabel: pages ? 'Sääntöavustaja' : 'AI-avustaja',
+                  status: busy
+                    ? shortStageTitles[busy] +
+                      ' · ' +
+                      (progress ? progressMessage(progress.phase) : 'Arvio käynnissä')
+                    : failed[s]
+                      ? 'Arvio epäonnistui'
+                      : r
+                        ? status(r, rev)
+                        : stages[s].action,
+                  hasResult: !!r && !stale && !busy && !failed[s],
+                  legalWarning: blockers.length > 0,
+                }}
                 form={
                   <>
                     <h2 className="pane-title">Syötä lähtötiedot</h2>
@@ -453,6 +483,11 @@ export default function Workspace() {
                                 }
                               />
                             </label>
+                            {errors[s] === reasonError && (
+                              <p className="error" role="alert">
+                                {reasonError}
+                              </p>
+                            )}
                             <button
                               className="secondary"
                               disabled={!!busy}
@@ -529,7 +564,7 @@ export default function Workspace() {
                       {busy && busy !== s && <p>Arviointi käynnissä: {stages[busy].title}</p>}
                       {busy && progress && <RunStatus progress={progress} />}
                       {busy && busy !== s && (
-                        <button className="text-btn" onClick={() => setStage(busy)}>
+                        <button className="text-btn" onClick={() => changeStage(busy)}>
                           Näytä käynnissä oleva arvio
                         </button>
                       )}
@@ -546,7 +581,7 @@ export default function Workspace() {
                           Aikaa yritykseen kului {formatDuration(failed[s].durationMs)}.
                         </p>
                       )}
-                      {errors[s] && (
+                      {errors[s] && errors[s] !== reasonError && (
                         <p className="error" role="alert">
                           {errors[s]}
                         </p>
@@ -590,7 +625,9 @@ export default function Workspace() {
               ? 'Verkossa toimiva AI-demo'
               : 'Paikallinen palvelinversio'}
           {' · '}
-          <a href={releaseUrl} target="_blank" rel="noreferrer">Julkaisun tarkistukset</a>
+          <a href={releaseUrl} target="_blank" rel="noreferrer">
+            Julkaisun tarkistukset
+          </a>
         </footer>
       </div>
       <PrintSummary {...params} />

@@ -1101,19 +1101,181 @@ footer {
     overflow: auto;
   }
 }
-@media (max-width: 900px) {
-  .workspace-frame {
-    height: max(960px, 132dvh);
+
+.stage-short-title {
+  display: none;
+}
+@media screen and (max-width: 900px) {
+  .stage-long-title,
+  .stage-tabs > [data-slot='tabs-list'] > button > svg {
+    display: none;
   }
-  .pane-handle::before {
-    height: 1px;
+  .stage-short-title {
+    display: inline;
+  }
+  .stage-tabs > [data-slot='tabs-list'] > button {
+    min-height: 58px;
+    padding: 8px 6px;
+    flex-direction: row;
+  }
+  .stage-tabs > [data-slot='tabs-list'] small {
+    gap: 3px;
+    line-height: 1.2;
+  }
+  .mobile-workspace {
+    margin-top: 12px;
+  }
+  .mobile-view-tabs {
+    position: sticky;
+    top: 0;
+    z-index: 2;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    background: #fff;
+    border-radius: 26px;
+    margin-bottom: 10px;
+  }
+  .mobile-view-tabs [role='tab'] {
+    flex-direction: row;
+    align-items: center;
+    justify-content: center;
+    min-height: 42px;
+    gap: 6px;
+    border: 0;
+    border-radius: 22px;
+    padding: 8px;
+    font-size: 0.94rem;
+    font-weight: 650;
+  }
+  .mobile-view-tabs [role='tab'][aria-selected='true'] {
+    color: white;
+    background: var(--blue);
+  }
+  .mobile-pane {
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    padding: 14px;
+    background: white;
+  }
+  .mobile-pane :is(button, input, textarea, select, summary, a) {
+    scroll-margin-block: 66px 95px;
+  }
+  .mobile-legal-notice {
     width: 100%;
+    padding: 10px;
+    margin-bottom: 8px;
+    border: 0;
+    border-radius: 8px;
+    text-align: start;
+    background: #fff0d6;
+    color: #713d00;
+    font-size: 0.9rem;
+    font-weight: 650;
   }
-  .pane-handle svg {
-    transform: rotate(90deg);
+  .mobile-assistant-bar, .sheet-header {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 8px 16px;
   }
-  .pane-scroll {
-    overscroll-behavior: auto;
+  .mobile-assistant-bar {
+    position: fixed;
+    inset: auto 0 0;
+    z-index: 4;
+    background: var(--blue);
+    color: white;
+    padding-bottom: max(8px, env(safe-area-inset-bottom));
+    box-shadow: 0 -2px 10px #18264124;
+  }
+  .assistant-toggle {
+    flex: 1;
+    min-width: 0;
+    min-height: 48px;
+    gap: 10px;
+    border: 0;
+    padding: 2px 0;
+    color: inherit;
+    background: transparent;
+    text-align: start;
+  }
+  .assistant-toggle > span {
+    flex: 1;
+    min-width: 0;
+  }
+  .assistant-toggle small {
+    display: block;
+    color: #ecf1fb;
+    font-size: 0.81rem;
+    margin-top: 2px;
+  }
+  .mobile-assistant-bar button:focus-visible {
+    outline-color: white;
+  }
+  .dock-results, .sheet-result-link {
+    min-height: 44px;
+    padding: 8px 14px;
+    border: 1px solid currentColor;
+    border-radius: 24px;
+    color: inherit;
+    background: transparent;
+    font-weight: 650;
+    font-size: 0.9rem;
+  }
+  .assistant-sheet {
+    position: fixed;
+    inset: auto 0 0;
+    width: 100%;
+    max-width: 100%;
+    max-height: 80dvh;
+    margin: 0;
+    padding: 0 0 env(safe-area-inset-bottom);
+    border: 1px solid var(--line);
+    border-bottom: 0;
+    border-radius: 20px 20px 0 0;
+    color: var(--ink);
+    background: #f4f7fb;
+  }
+  .assistant-sheet[open] {
+    display: flex;
+    flex-direction: column;
+  }
+  .assistant-sheet::backdrop {
+    background: #15213b66;
+  }
+  body:has(.assistant-sheet[open]) {
+    overflow: hidden;
+  }
+  .sheet-header {
+    flex: none;
+    justify-content: space-between;
+    border-bottom: 1px solid var(--line);
+    color: var(--blue);
+    background: white;
+  }
+  .sheet-result-link {
+    align-self: flex-start;
+    margin: 10px 16px 0;
+    color: var(--blue);
+  }
+  .sheet-content {
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    padding: 4px 16px 16px;
+  }
+  .sheet-content .agent-mark, .sheet-content .kicker {
+    display: none;
+  }
+  .screen-only footer {
+    padding-bottom: calc(92px + env(safe-area-inset-bottom));
+  }
+  .intro {
+    padding-block: 14px 10px;
+  }
+  .intro:has(.print:disabled) .print {
+    display: none;
+  }
+  .casebar {
     padding: 12px;
+    margin-bottom: 10px;
+    gap: 8px;
   }
 }

@@ -93,6 +93,13 @@ export function CompletedSteps({
     </details>
   )
 }
+export function progressMessage(phase: LiveProgress['phase']) {
+  return phase === 'sending'
+    ? 'Lähetetään arviointipyyntöä'
+    : phase === 'queued'
+      ? 'Arvio on jonossa ja käynnistyy automaattisesti'
+      : labels[phase]
+}
 export function RunStatus({ progress }: { progress: LiveProgress }) {
   const { phase, timing, receivedAt } = progress
   const [now, setNow] = useState(() => performance.now())
@@ -103,12 +110,7 @@ export function RunStatus({ progress }: { progress: LiveProgress }) {
   const sinceEvent = Math.max(0, now - receivedAt)
   const total = (timing?.totalMs ?? 0) + sinceEvent
   const current = phases.findIndex((p) => p === phase)
-  const message =
-    phase === 'sending'
-      ? 'Lähetetään arviointipyyntöä'
-      : phase === 'queued'
-        ? 'Arvio on jonossa ja käynnistyy automaattisesti'
-        : labels[phase]
+  const message = progressMessage(phase)
   return (
     <section className="run-status" aria-label="Arvioinnin eteneminen">
       <p role="status" aria-live="polite">

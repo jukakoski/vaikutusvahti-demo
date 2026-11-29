@@ -1,6 +1,7 @@
 'use client'
 import { useSyncExternalStore, type ReactNode } from 'react'
 import { Group, Panel, Separator } from 'react-resizable-panels'
+import MobileWorkspace, { type MobileControls } from './mobile-workspace'
 import { GripVertical } from 'lucide-react'
 
 const breakpoint = '(max-width: 900px)'
@@ -21,39 +22,31 @@ export function WorkspacePanels({
   form,
   results,
   assistant,
+  mobile,
 }: {
   stage: string
   form: ReactNode
   results: ReactNode
   assistant: ReactNode
+  mobile: MobileControls
 }) {
-  const stacked = useSyncExternalStore(
+  const compact = useSyncExternalStore(
     subscribe,
     () => window.matchMedia(breakpoint).matches,
     () => false,
   )
+  if (compact)
+    return <MobileWorkspace controls={mobile} form={form} results={results} assistant={assistant} />
   return (
     <div className="workspace-frame">
-      <Group
-        className="assessment-panels"
-        orientation={stacked ? 'vertical' : 'horizontal'}
-        id={stacked ? 'stacked-panes' : 'desktop-panes'}
-      >
-        <Panel
-          id="idea"
-          defaultSize={stacked ? '35%' : '34%'}
-          minSize={stacked ? '180px' : '210px'}
-        >
+      <Group className="assessment-panels" orientation="horizontal" id="desktop-panes">
+        <Panel id="idea" defaultSize="34%" minSize="210px">
           <section className="pane-scroll form-pane" aria-label="Syötä lähtötiedot" tabIndex={0}>
             {form}
           </section>
         </Panel>
         <Handle name="Säädä lomakkeen ja tulosten kokoa" />
-        <Panel
-          id="assessment"
-          defaultSize={stacked ? '36%' : '41%'}
-          minSize={stacked ? '180px' : '250px'}
-        >
+        <Panel id="assessment" defaultSize="41%" minSize="250px">
           <section
             key={stage}
             className="pane-scroll result-pane"
@@ -64,11 +57,7 @@ export function WorkspacePanels({
           </section>
         </Panel>
         <Handle name="Säädä tulosten ja avustajan kokoa" />
-        <Panel
-          id="assistant"
-          defaultSize={stacked ? '29%' : '25%'}
-          minSize={stacked ? '150px' : '210px'}
-        >
+        <Panel id="assistant" defaultSize="25%" minSize="210px">
           <aside
             key={stage}
             className="pane-scroll assistant-pane"
