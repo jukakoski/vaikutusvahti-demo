@@ -49,7 +49,7 @@ python3 scripts/configure-host.py --https-host oma.verkkotunnus.fi
 docker compose up -d --build --wait
 ```
 
-Ohjaa oma HTTPS-välityspalvelin web-palvelun porttiin 3000 ja välitä alkuperäinen Host sekä X-Forwarded-Proto. Osoita domainin DNS välityspalvelimeen. Vaihtoehtoisesti asennus voi hoitaa varmenteen itse. Anna tällöin asetuskomennolle lisäksi `--own-proxy` ja ohjaa domainin portit 80 ja 443 tälle koneelle. Pienelle palvelimelle kuvat voi rakentaa muualla kohdearkkitehtuurille, siirtää komennoilla `docker save` ja `docker load` ja käynnistää komennolla `docker compose up -d --no-build --wait`.
+Ohjaa oma HTTPS-välityspalvelin web-palvelun porttiin 3000 ja välitä alkuperäinen Host sekä X-Forwarded-Proto. Osoita domainin DNS välityspalvelimeen. Vaihtoehtoisesti asennus voi hoitaa varmenteen itse. Anna tällöin asetuskomennolle lisäksi `--own-proxy` ja ohjaa domainin portit 80 ja 443 tälle koneelle. UpCloudin demopalvelin käyttää alla kuvattua automaattista julkaisua.
 
 RAG-palvelu on sisäverkossa. Mukana tulee 16 virallisen lainkohdan aloitusindeksi. Muodosta verkkodemon laajempi indeksi julkisista lähteistä alla olevilla komennoilla Python-riippuvuuksien asennuksen jälkeen. Komento lukee seitsemän julkista verkko-osoitetta ja 12 säädöstä. Sovellus näyttää verkko-ohjeista lähteen ja otsikon. Anna lähdehakukontille indeksitiedoston lukuoikeus.
 
@@ -60,3 +60,25 @@ docker compose restart rag
 ```
 
 **Toteutunut koestus 29.11.2026.** Kaikki kolme vaihetta suoritettiin oikealla Haiku 5.5 -mallilla. UpCloudin selaintestissä uusi synteettinen idea sai kolme HTTP 200 -vastausta ja kolme avattavaa lakiviitettä. Verkkopyynnöistä tarkastettiin, että lomakkeen vapaa koeteksti jäi selaimeen. Ihmistarkistukset näkyivät PDF-tulosteessa 3/3. Erillisessä paikallisessa testissä verrattiin tuonnin kaikkia 18 arvoa alkuperäiseen tiedostoon. Mallireitin ensitestissä erillinen EU-yhdyskäytävä vaati toisen tilaustason ja lyhyt tulosteraja katkaisi vastauksia. Nykyinen reitti ja tulosteraja koestettiin korjausten jälkeen. Testi osoittaa teknisen toiminnan. Mallin oikeudellista osumatarkkuutta ei mitattu.
+
+## Automaattinen julkaisu UpCloudiin
+
+Työpöydän alareunan **Julkaisun tarkistukset** avaa kyseisen version GitHub Actions -ajon. Päähaaran julkaisu etenee seuraavasti.
+
+1. Laatutarkistus ajaa lintin, tyypityksen, yksikkötestit, kolme Next.js-koostetta ja selaintestit.
+2. Tietoturvatarkistus ajaa Semgrepin projektin säännöillä, npm-riippuvuusauditoinnin ja Gitleaksin Git-historialle sekä staattiselle sivustolle. Epäonnistunut tarkistus pysäyttää julkaisun.
+3. Actions rakentaa web- ja RAG-kuvat, käynnistää ne koetta varten ja julkaisee tarkistetut kuvat GitHubin konttirekisteriin. Kumpikin saa commit-kohtaisen tunnisteen sekä päivittyvän tunnisteen `web` tai `rag`. Pages saa erillisen staattisen koosteen.
+4. UpCloudin Watchtower tarkistaa 60 sekunnin välein juuri Vaikutusvahdin kaksi merkittyä konttia. Se hakee muuttuneen kuvan ja luo vastaavan kontin uudelleen. Päivitykseen voi liittyä lyhyt käyttökatko. Istuntoavain ja palvelinasetukset säilyvät palvelimella ja julkinen hakuindeksi erillisessä hakemistossa.
+
+Asenna palvelimelle molemmat Compose-tiedostot, palvelimen oma suojattu `.env` ja julkinen hakuindeksi. Käynnistä jakelu seuraavasti.
+
+```sh
+docker compose -f compose.yaml -f compose.release.yaml up -d --no-build --wait
+docker compose -f compose.yaml -f compose.release.yaml logs --tail=20 watchtower
+```
+
+Watchtower käyttää Dockerin hallintaliitäntää, mikä antaa sille laajat oikeudet palvelimella. Sen oma versio on lukittu kuvan tiivisteeseen. Rajaus tunnisteella ja sovelluskohtaisella nimellä pitää muut palvelut automaattipäivityksen ulkopuolella. Edelliseen julkaisuun voi palata pysäyttämällä Watchtowerin ja valitsemalla molemmille kuville saman aiemman commitin tunnisteet `web-<sha>` ja `rag-<sha>`.
+
+Dependabot tarkistaa viikoittain npm-, Python-, Docker-, Compose- ja GitHub Actions -riippuvuudet. Ylläpitäjä voi avata hälytyksestä tai päivitysehdotuksesta tiketin, liittää siihen korjattavan version ja antaa työn agentille. Muutosehdotukset käyvät läpi saman laatu- ja tietoturvatarkistuksen. [Riippuvuuksien päivitysehdotukset](https://github.com/jukakoski/vaikutusvahti-demo/pulls?q=is%3Apr+author%3Aapp%2Fdependabot)
+
+Harjoitusdemon ylätunnisteessa näkyy hyvinvointialueen julkisella verkkosivustolla käyttämä tunnus alkuperäisissä väreissään. [Päijät-Hämeen hyvinvointialue](https://paijatha.fi/)

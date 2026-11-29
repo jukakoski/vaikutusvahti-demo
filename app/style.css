@@ -78,6 +78,21 @@ aside svg {
   font-weight: 750;
   letter-spacing: -0.04em;
 }
+.demo-identity {
+  display: grid;
+  gap: 2px;
+}
+.county-logo {
+  display: inline-flex;
+  flex-shrink: 0;
+}
+.county-logo img {
+  width: clamp(108px, 12vw, 143px);
+  height: auto;
+}
+.intro h1 {
+  color: var(--blue);
+}
 .brand-icon {
   background: var(--blue);
   color: #fff;
@@ -184,6 +199,13 @@ h4 {
   font-size: 0.9rem;
   font-weight: 650;
 }
+.primary,
+.secondary {
+  min-height: 44px;
+  border-radius: 999px;
+  padding-inline: 18px;
+  border-color: var(--blue);
+}
 .primary {
   border-color: var(--blue);
   background: var(--blue);
@@ -242,7 +264,8 @@ select {
   border: 1px solid var(--line);
   border-radius: 10px;
   background: white;
-  overflow: clip;
+  padding: 4px;
+  gap: 3px;
 }
 [data-slot='tabs-trigger'] {
   padding: 14px;
@@ -250,15 +273,15 @@ select {
   justify-content: flex-start;
   text-align: left;
   border: 0;
-  border-right: 1px solid var(--line);
+  border-radius: 16px;
   border-bottom: 3px solid transparent;
   background: transparent;
   color: #43536c;
   gap: 9px;
   min-height: 84px;
 }
-[data-slot='tabs-trigger']:last-child {
-  border-right: 0;
+[data-slot='tabs-trigger']:hover {
+  background: #f4f7fb;
 }
 [data-slot='tabs-trigger']:focus-visible {
   outline-offset: -5px;
@@ -1021,7 +1044,7 @@ footer {
     padding-inline: clamp(16px, 2.4vw, 44px);
   }
   .top-inner {
-    height: 48px;
+    height: 62px;
   }
   .intro {
     padding: 12px 0;

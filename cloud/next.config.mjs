@@ -1,5 +1,9 @@
 import { resolve } from 'node:path'
 export default {
+  ...(process.env.VV_CONTAINER === '1' && {
+    output: 'standalone',
+    outputFileTracingRoot: resolve(import.meta.dirname, '..'),
+  }),
   env: { NEXT_PUBLIC_EDITION: 'hosted' },
   poweredByHeader: false,
   devIndicators: false,

@@ -1,7 +1,6 @@
 'use client'
 import { useRef, useState, type ChangeEvent } from 'react'
 import {
-  ShieldCheck,
   Printer,
   FilePlus2,
   Upload,
@@ -24,6 +23,8 @@ import {
   type Key,
   type Stage,
 } from '../src/case'
+import Image from 'next/image'
+import countyLogo from './assets/hyvinvointialue.png'
 import { examples } from '../src/examples'
 import { localResult, warnings, type Result } from '../src/review'
 import { Tabs, TabsList, TabsTrigger, TabsContent } from './ui/tabs'
@@ -45,6 +46,9 @@ import {
 
 const pages = process.env.NEXT_PUBLIC_EDITION === 'pages'
 const hosted = process.env.NEXT_PUBLIC_EDITION === 'hosted'
+const actionsUrl = 'https://github.com/jukakoski/vaikutusvahti-demo/actions/'
+const releaseRun = process.env.NEXT_PUBLIC_RELEASE_RUN
+const releaseUrl = actionsUrl + (releaseRun && /^\d+$/.test(releaseRun) ? 'runs/' + releaseRun : 'workflows/verify.yml')
 const icons = { intake: ClipboardList, screen: Scale, risk: Shield }
 function status(r: Run | undefined, rev: number) {
   if (!r) return 'Aloittamatta'
@@ -232,13 +236,13 @@ export default function Workspace() {
       <div className="screen-only">
         <header className="top">
           <div className="wrap top-inner">
-            <div className="brand">
-              <span className="brand-icon">
-                <ShieldCheck size={24} />
-              </span>{' '}
-              Vaikutusvahti
+            <div className="demo-identity">
+              <span className="brand">Vaikutusvahti</span>
+              <span className="top-label">Epävirallinen harjoitusdemo</span>
             </div>
-            <span className="top-label">Epävirallinen harjoitusdemo</span>
+            <a className="county-logo" href="https://paijatha.fi/" target="_blank" rel="noreferrer">
+              <Image src={countyLogo} alt="Päijät-Hämeen hyvinvointialue" unoptimized />
+            </a>
           </div>
         </header>
         <main className="wrap">
@@ -596,6 +600,8 @@ export default function Workspace() {
             : hosted
               ? 'Verkossa toimiva AI-demo'
               : 'Paikallinen palvelinversio'}
+          {' · '}
+          <a href={releaseUrl} target="_blank" rel="noreferrer">Julkaisun tarkistukset</a>
         </footer>
       </div>
       <PrintSummary {...params} />

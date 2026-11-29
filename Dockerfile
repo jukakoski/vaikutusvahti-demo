@@ -18,15 +18,14 @@ COPY components ./components
 COPY src ./src
 COPY server ./server
 COPY cloud ./cloud
-RUN npm run build:hosted && npm prune --omit=dev --ignore-scripts
+ARG NEXT_PUBLIC_RELEASE_RUN
+RUN VV_CONTAINER=1 npm run build:hosted
 
 FROM node:24.22.1-bookworm-slim AS runtime
 WORKDIR /app
-ENV NODE_ENV=production NEXT_TELEMETRY_DISABLED=1 PORT=3000
-COPY --from=build /app/node_modules ./node_modules
-COPY --from=build /app/package.json ./
-COPY --from=build /app/cloud/.next ./cloud/.next
-COPY --from=build /app/cloud/next.config.mjs ./cloud/next.config.mjs
+ENV NODE_ENV=production NEXT_TELEMETRY_DISABLED=1 PORT=3000 HOSTNAME=0.0.0.0
+COPY --from=build /app/cloud/.next/standalone ./
+COPY --from=build /app/cloud/.next/static ./cloud/.next/static
 USER node
 EXPOSE 3000
-CMD ["node", "node_modules/next/dist/bin/next", "start", "cloud", "--hostname", "0.0.0.0", "--port", "3000"]
+CMD ["node", "cloud/server.js"]

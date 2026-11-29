@@ -20,6 +20,7 @@ const types: Record<string, string> = {
   '.txt': 'text/plain',
   '.woff2': 'font/woff2',
   '.ico': 'image/x-icon',
+  '.png': 'image/png',
   '.svg': 'image/svg+xml',
 }
 const assets = new Map<string, string>()
