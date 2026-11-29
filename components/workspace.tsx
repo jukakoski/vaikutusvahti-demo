@@ -23,8 +23,7 @@ import {
   type Key,
   type Stage,
 } from '../src/case'
-import Image from 'next/image'
-import countyLogo from './assets/hyvinvointialue.png'
+import DemoHeader from './demo-header'
 import { examples } from '../src/examples'
 import { localResult, warnings, type Result } from '../src/review'
 import { Tabs, TabsList, TabsTrigger, TabsContent } from './ui/tabs'
@@ -234,17 +233,7 @@ export default function Workspace() {
   return (
     <>
       <div className="screen-only">
-        <header className="top">
-          <div className="wrap top-inner">
-            <div className="demo-identity">
-              <span className="brand">Vaikutusvahti</span>
-              <span className="top-label">Epävirallinen harjoitusdemo</span>
-            </div>
-            <a className="county-logo" href="https://paijatha.fi/" target="_blank" rel="noreferrer">
-              <Image src={countyLogo} alt="Päijät-Hämeen hyvinvointialue" unoptimized />
-            </a>
-          </div>
-        </header>
+        <DemoHeader />
         <main className="wrap">
           <div className="intro">
             <div>

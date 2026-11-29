@@ -93,15 +93,6 @@ aside svg {
 .intro h1 {
   color: var(--blue);
 }
-.brand-icon {
-  background: var(--blue);
-  color: #fff;
-  width: 35px;
-  height: 35px;
-  border-radius: 10px;
-  display: grid;
-  place-items: center;
-}
 .top-label,
 .kicker,
 .meta,
@@ -730,8 +721,12 @@ footer {
     margin: 5pt 0;
   }
 }
-.login-shell {
+.login-page {
   min-height: 100svh;
+  display: grid;
+  grid-template-rows: auto 1fr;
+}
+.login-shell {
   display: grid;
   place-items: center;
   padding: 20px;
@@ -746,7 +741,8 @@ footer {
 }
 .login-card h1 {
   font-size: 2rem;
-  margin: 24px 0;
+  margin: 0 0 24px;
+  color: var(--blue);
 }
 .login-card form {
   display: grid;

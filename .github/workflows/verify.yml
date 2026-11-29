@@ -1,5 +1,9 @@
 name: Tarkistukset ja julkaisu
-on: [push, pull_request, workflow_dispatch]
+on:
+  push:
+    branches-ignore: ['dependabot/**']
+  pull_request:
+  workflow_dispatch:
 permissions:
   contents: read
 concurrency:
@@ -84,8 +88,8 @@ jobs:
           set -euo pipefail
           docker run -d --name test-rag -p 127.0.0.1:18080:8080 "$IMAGE:rag-$GITHUB_SHA"
           docker run -d --name test-web -p 127.0.0.1:13000:3000 "$IMAGE:web-$GITHUB_SHA"
-          curl -fsS --retry 12 --retry-delay 2 --retry-connrefused http://127.0.0.1:18080/healthz | jq -e '.documents > 0'
-          curl -fsS --retry 12 --retry-delay 2 --retry-connrefused http://127.0.0.1:13000/healthz | jq -e '.ok == true'
+          curl -fsS --retry 12 --retry-delay 2 --retry-all-errors --max-time 6 http://127.0.0.1:18080/healthz | jq -e '.documents > 0'
+          curl -fsS --retry 12 --retry-delay 2 --retry-all-errors --max-time 6 http://127.0.0.1:13000/healthz | jq -e '.ok == true'
           curl -fsS http://127.0.0.1:13000/kirjaudu | grep -F 'Kirjaudu demoon' > /dev/null
       - name: Julkaise tarkistettu versio konttirekisteriin
         env:
