@@ -17,6 +17,7 @@ test('Bounded route, missing credentials and no model substitution', async () =>
       allow_fallbacks: false,
       data_collection: 'deny',
     })
+    assert.deepEqual(JSON.parse(String(init?.body)).reasoning, { effort: 'low' })
     assert.equal(init?.redirect, 'error')
     assert.equal(new Headers(init?.headers).get('authorization'), 'Bearer fixture')
     return new Response('secret upstream diagnostic', { status: 503 })
@@ -129,7 +130,8 @@ test('AI usage includes both the tool request and final answer, and omits absent
   const idea = { human_review: false }
   const rows = assess(idea, 'intake')
   const input = modelInput(idea, rows)
-  assert.deepEqual(input.provided, ['human_review'])
+  assert.equal(input.fieldStates.human_review, 'no')
+  assert.equal(input.fieldStates.retention, 'missing')
   assert.deepEqual(input.flags, { human_review: false })
   assert.equal(
     input.findings.some((r) => r.id === 'field-purpose'),
@@ -306,4 +308,33 @@ test('Lapsihavainto ei oikeuta ratkaisemaan DPIA-velvollisuutta yksinään', () 
   assert.ok(
     validateAnswer(answer('Lasten osallistuminen ei yksin ratkaise DPIA-velvollisuutta.'), rows),
   )
+})
+
+test('Kohdennetut havainnot säilyvät rinnakkain ja säilytyskuvauksen tila välittyy ilman tekstiä', () => {
+  for (const [retention, state] of [
+    [undefined, 'missing'],
+    ['Selvitetään', 'uncertain'],
+    ['PRIVATE-RETENTION', 'described'],
+  ] as const) {
+    const idea = { retention, training_use: true, vulnerable_data_subjects: true }
+    const input = modelInput(idea, assess(idea, 'intake'))
+    assert.equal(input.fieldStates.retention, state)
+    assert.ok(input.findings.some((r) => r.id === 'training'))
+    assert.ok(input.attention.some((r) => r.field === 'vulnerable_data_subjects'))
+    assert.equal(input.findings.some((r) => r.id === 'field-retention'), state !== 'described')
+    if (state === 'missing') assert.ok(input.law.some((r) => r.id === 'retention'))
+    assert.ok(!JSON.stringify(input).includes('PRIVATE-RETENTION'))
+  }
+})
+
+test('Palvelimen päättelytaso välittyy mallikutsuun ja tuntematon arvo hylätään', async () => {
+  assert.throws(() => configuration({ OPENROUTER_API_KEY: 'fixture', VV_REASONING_EFFORT: 'other' }))
+  const medium = configuration({ OPENROUTER_API_KEY: 'fixture', VV_REASONING_EFFORT: 'medium' })!
+  await transport(medium, async (_, init) => {
+    const body = JSON.parse(String(init?.body))
+    assert.deepEqual(body.reasoning, { effort: 'medium' })
+    assert.deepEqual(body.provider.only, ['amazon-bedrock/eu-west-1'])
+    assert.equal(body.provider.allow_fallbacks, false)
+    return Response.json({})
+  })(medium.base + '/chat/completions', { body: JSON.stringify({ model: haiku }) })
 })

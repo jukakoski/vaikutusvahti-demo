@@ -36,6 +36,7 @@ if (mode === 'rules') {
     cases: digest(fixture('cases.jsonl')),
     index: digest(indexPath),
     model: config.model,
+    reasoningEffort: config.effort,
     provider: 'amazon-bedrock/eu-west-1',
   }
   if (

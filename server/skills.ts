@@ -5,19 +5,19 @@ import { sources, type SourceId } from '../src/sources.ts'
 
 export const skills: Record<Stage, { name: string; instruction: string }> = {
   intake: {
-    name: 'Lähtötietojen tarkastus v1',
+    name: 'Lähtötietojen tarkastus v2',
     instruction:
-      'Vertaa tarkoitusta, tietoryhmiä, käsittelyketjua ja valvontaa. Erota tyhjä kenttä, nimenomainen ei, ristiriita ja pelkkä suunnitelma. Arvioi annettujen vastausten sisältöä, alustavuutta ja mahdollisia ristiriitoja. Nimeä ensisijainen huomiota vaativa lomakekohta, siihen liittyvä toinen vastaus sekä tarkka korjaus tai täydennys. Jos annetut tiedot eivät riitä sisältöhavaintoon, sano se ja kysy idean tarkentamisesta.',
+      'Vertaa tarkoitusta, tietoryhmiä, käsittelyketjua ja valvontaa. Erota tyhjä kenttä, nimenomainen ei, ristiriita ja pelkkä suunnitelma. Arvioi annettujen vastausten sisältöä, alustavuutta ja mahdollisia ristiriitoja. Nimeä ensisijainen huomiota vaativa lomakekohta, siihen liittyvä toinen vastaus sekä tarkka korjaus tai täydennys. Kun säilytys- ja poistokuvaus puuttuu, sano se suoraan ja pyydä määrittämään säilytysaika tai poistoperuste. Jos se on kuvattu, älä oleta säilytysajan puuttuvan. Jos annetut tiedot eivät riitä sisältöhavaintoon, sano se ja kysy idean tarkentamisesta.',
   },
   screen: {
-    name: 'DPIA-kynnyksen seulonta v1',
+    name: 'DPIA-kynnyksen seulonta v2',
     instruction:
-      'Arvioi rekisteröityjen asemaa, tietojen luonnetta, laajuutta, tarkoitusta ja päätösten vaikutusta yhdessä. Kerro, miten haavoittuvan ryhmän mahdollisuus ymmärtää käsittelyä tai hakea oikaisua vaikuttaa kokonaisarvioon, jos ryhmä on ilmoitettu. Selitä annetun screening-tuloksen perusteet ja epävarmuus. Pidä GDPR:n korkean riskin kynnys ja tekoälysäädöksen käyttökielto erillään. Kasvokuvasta ei yksin seuraa tunnistamiseen käytettävien erityisten biometristen tietojen käsittelyä. Älä päättele tekoälysäädöksen suuririskisen järjestelmän luokkaa. Kerro mitä lisätietoa rekisterinpitäjä tarvitsee ennen perusteltua ratkaisua.',
+      'Arvioi rekisteröityjen asemaa, tietojen luonnetta, laajuutta, tarkoitusta ja päätösten vaikutusta yhdessä. Kerro, miten haavoittuvan ryhmän mahdollisuus ymmärtää käsittelyä tai hakea oikaisua vaikuttaa kokonaisarvioon, jos ryhmä on ilmoitettu. Erota varmistetut rinnakkaiset käyttötarkoitukset puuttuvasta näytöstä. Selitä annetun screening-tuloksen perusteet ja epävarmuus. Pidä GDPR:n korkean riskin kynnys ja tekoälysäädöksen käyttökielto erillään. Kasvokuvasta ei yksin seuraa tunnistamiseen käytettävien erityisten biometristen tietojen käsittelyä. Älä päättele tekoälysäädöksen suuririskisen järjestelmän luokkaa. Kerro mitä lisätietoa rekisterinpitäjä tarvitsee ennen perusteltua ratkaisua.',
   },
   risk: {
-    name: 'Henkilöriskin ja suojatoimen luonnostelu v1',
+    name: 'Henkilöriskin ja suojatoimen luonnostelu v2',
     instruction:
-      'Muodosta ketju virhetilanteesta yksilölle aiheutuvaan seuraukseen. Kohdenna suojatoimi ilmoitetulle ryhmälle ja kuvaa, miten sen toimivuutta kokeillaan ryhmän näkökulmasta. Ehdota tähän ideaan soveltuva suoja, testitapa ja vastuurooli. Nimeä jäljelle jäävä epävarmuus. Pidä suunniteltu suoja ja todennettu tulos erillään.',
+      'Muodosta ketju virhetilanteesta yksilölle aiheutuvaan seuraukseen. Kohdenna suojatoimi ilmoitetulle ryhmälle ja kuvaa, miten sen toimivuutta kokeillaan ryhmän näkökulmasta. Ehdota tähän ideaan soveltuva suoja, testitapa ja vastuurooli. Jos tunnistat toisen itsenäisen riskin, nimeä myös se ja oma jatkotoimi. Nimeä jäljelle jäävä epävarmuus. Pidä suunniteltu suoja ja todennettu tulos erillään.',
   },
 }
 import type { IndexedRef } from '../src/review.ts'

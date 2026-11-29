@@ -70,3 +70,9 @@ npm run --silent benchmark -- compare docs/benchmark/2026-11-29/mallivastaukset.
 | retention-missing | Säilytyksen ja poiston kuvaus puuttuu ja vaatii täydennystä. |
 
 Luokkien ulkopuoliset huomiot kirjataan sanallisesti. Oikeudellisen kokonaisarvion laatu tarvitsee asiantuntijan tarkistuksen. Säilytä ihmisten kirjaukset ja mahdolliset arvioijien tunnistetiedot paikallisesti.
+
+## V2-kokeen asetelma ennen ajoja
+
+Aja sama jäädytetty sadan tapauksen aineisto ja sama julkinen laki-indeksi kahdesti samalla v2-koodilla, ensin asetuksella `VV_REASONING_EFFORT=low`, sitten `VV_REASONING_EFFORT=medium`. Käytä eri tuloshakemistoja. V1:n low-ajo on historiallinen vertailukohta. Luokittele v2:n tekstit sekoitetussa järjestyksessä ilman tietoa asetuksesta, tavoitelöydöksistä tai havaintokorteista. Säilytä virheet ja keskeneräiset työnkulut tuloksissa.
+
+Valitse oletukseksi hyväksymisrajat täyttävä asetus. Jos molemmat läpäisevät, suosi useampia täsmäosumia, tasatilanteessa pienempää laskennallista kustannusta ja sen jälkeen lyhyempää mediaanikestoa. Jos kumpikaan ei läpäise, pidä nykyinen low ja raportoi puutteet. Vertailu koskee samoja harjoitustapauksia, joilla puutteet havaittiin.
