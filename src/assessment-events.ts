@@ -2,20 +2,23 @@ import type { Result } from './review.ts'
 
 export const phases = ['intake', 'sources', 'analysis', 'verify'] as const
 export type Phase = (typeof phases)[number]
-export type Progress = Phase | 'sending' | 'queued'
+export type TimedPhase = Phase | 'queued'
+export type Progress = TimedPhase | 'sending'
+export type RunTiming = { totalMs: number; phaseMs: Partial<Record<TimedPhase, number>> }
+export type LiveProgress = { phase: Progress; receivedAt: number; timing?: RunTiming }
 export type Usage = { input: number; output: number }
 export function estimatedEuros({ input, output }: Usage) {
   return (input * 0.11 + output * 0.55) / 1_000_000
 }
 export type AssessmentEvent =
-  | { type: 'progress'; phase: Progress }
+  | { type: 'progress'; phase: TimedPhase; timing?: RunTiming }
   | { type: 'result'; result: Result }
   | { type: 'error'; error: string }
 export const streamType = 'application/x-ndjson'
 
 export async function readAssessment(
   response: Response,
-  onProgress: (phase: Progress) => void,
+  onProgress: (phase: Progress, timing?: RunTiming) => void,
 ): Promise<Result> {
   if (!response.headers.get('content-type')?.includes(streamType)) {
     const body = await response.json()
@@ -43,7 +46,7 @@ export async function readAssessment(
           receivedResult = true
           return event.result
         }
-        if (event.type === 'progress') onProgress(event.phase)
+        if (event.type === 'progress') onProgress(event.phase, event.timing)
       }
     }
   } finally {

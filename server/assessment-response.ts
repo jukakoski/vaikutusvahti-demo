@@ -1,7 +1,12 @@
-import { streamType, type AssessmentEvent, type Progress } from '../src/assessment-events.ts'
+import {
+  streamType,
+  type AssessmentEvent,
+  type TimedPhase,
+  type RunTiming,
+} from '../src/assessment-events.ts'
 import type { Result } from '../src/review.ts'
 
-type Execute = (progress: (phase: Progress) => void, signal: AbortSignal) => Promise<Result>
+type Execute = (progress: (phase: TimedPhase) => void, signal: AbortSignal) => Promise<Result>
 class QueueFull extends Error {}
 const capacity = process.env.VV_AI_PARALLELISM === '1' ? 1 : 2
 const waiting: Array<() => void> = []
@@ -9,7 +14,7 @@ let running = 0
 
 async function withSlot(
   execute: Execute,
-  progress: (phase: Progress) => void,
+  progress: (phase: TimedPhase) => void,
   signal: AbortSignal,
 ) {
   signal.throwIfAborted()
@@ -40,6 +45,21 @@ async function withSlot(
     else running--
   }
 }
+// Each request has its own monotonic clock. Re-entering a phase adds to its previous duration.
+export function createRunClock(now = () => performance.now()) {
+  const origin = now()
+  const durations: RunTiming['phaseMs'] = {}
+  let active: TimedPhase | undefined
+  let changedAt = 0
+  return (next?: TimedPhase): RunTiming => {
+    const at = Math.round(now() - origin)
+    if (active) durations[active] = (durations[active] ?? 0) + (at - changedAt)
+    if (next) durations[next] ??= 0
+    active = next
+    changedAt = at
+    return { totalMs: at, phaseMs: { ...durations } }
+  }
+}
 const failure = 'AI-avustajan arviota ei saatu valmiiksi. Voit käynnistää arvion uudelleen.'
 export async function assessmentResponse(
   stream: boolean,
@@ -49,12 +69,27 @@ export async function assessmentResponse(
   const cancel = new AbortController()
   const lifetime = AbortSignal.any([signal, cancel.signal, AbortSignal.timeout(240_000)])
   const headers = { 'Cache-Control': 'no-store, no-transform', 'X-Accel-Buffering': 'no' }
+  const measure = createRunClock()
+  async function measuredRun(notify?: (phase: TimedPhase, timing: RunTiming) => void) {
+    const result = await withSlot(
+      (report, signal) => {
+        measure() // Queue time ends when the slot is acquired, before workflow setup.
+        return execute(report, signal)
+      },
+      (phase) => {
+        const timing = measure(phase)
+        notify?.(phase, timing)
+      },
+      lifetime,
+    )
+    return { ...result, timing: measure() }
+  }
   function message(error: unknown) {
     return error instanceof QueueFull ? error.message : failure
   }
   if (!stream) {
     try {
-      return Response.json(await withSlot(execute, () => {}, lifetime), { headers })
+      return Response.json(await measuredRun(), { headers })
     } catch (error) {
       return Response.json(
         { error: message(error) },
@@ -72,10 +107,8 @@ export async function assessmentResponse(
         if (!cancel.signal.aborted) controller.enqueue(encoder.encode('\n'))
       }, 10000)
       try {
-        const result = await withSlot(
-          execute,
-          (phase) => emit({ type: 'progress', phase }),
-          lifetime,
+        const result = await measuredRun((phase, timing) =>
+          emit({ type: 'progress', phase, timing }),
         )
         emit({ type: 'result', result })
       } catch (error) {

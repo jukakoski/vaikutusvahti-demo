@@ -1,10 +1,10 @@
 import { screeningTitles, type Screening } from '../src/screening'
-import { UsageSummary } from './run-status'
+import { UsageSummary, formatDuration } from './run-status'
 import { sources } from '../src/sources'
 import { fields, supplied, stages, type Idea, type Stage } from '../src/case'
 import type { Finding, Result } from '../src/review'
 export type Review = { role: string; reason: string; time: string }
-export type Run = { rev: number; result: Result; review?: Review }
+export type Run = { rev: number; result: Result; review?: Review; manualMinutes?: string }
 export type Runs = Partial<Record<Stage, Run>>
 export const order = Object.keys(stages) as Stage[]
 export function Source({ id }: { id: keyof typeof sources }) {
@@ -156,7 +156,10 @@ function PrintResult({ result }: { result: Result }) {
   return (
     <div className="print-result">
       {result.screening && <ScreeningCard outcome={result.screening} />}
-      <p>{result.mode}</p>
+      <p>
+        {result.mode}
+        {result.timing && <> · Kesto {formatDuration(result.timing.totalMs)}</>}
+      </p>
       {result.ai && (
         <>
           <h3>AI-avustajan arvio</h3>

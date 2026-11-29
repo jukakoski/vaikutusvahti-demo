@@ -213,6 +213,10 @@ test('Keskeneräinen lomake lukitaan ajon ajaksi ja vapautetaan virheestä sekä
             type: 'result',
             result: {
               ...localResult(idea, 'intake'),
+              timing: {
+                totalMs: 8000,
+                phaseMs: { intake: 1, sources: 18, analysis: 7976, verify: 5 },
+              },
               ai: {
                 analysis: 'Ihmisen osallistuminen on selvitettävä.',
                 question: 'Kuka tarkistaa asian?',
@@ -248,6 +252,24 @@ test('Keskeneräinen lomake lukitaan ajon ajaksi ja vapautetaan virheestä sekä
   await expect(page.locator('.output .required-results')).not.toContainText('Ihmisen tarkastus')
   await expect(page.locator('.output .usage-summary')).toContainText('333 tokenia')
   await expect(page.locator('.output .usage-summary')).toContainText('0,0000512')
+  const steps = page.locator('.finished-steps')
+  await expect(steps.locator('summary')).toContainText('8 s')
+  await steps.locator('summary').click()
+  await expect(steps.getByRole('listitem').nth(1)).toContainText('18 ms')
+  const estimate = steps.getByLabel(/laatimisesta käsin/)
+  await expect(steps.locator('.time-difference')).toHaveCount(0)
+  await estimate.fill('2,5')
+  await expect(steps.locator('.time-difference')).toHaveText('Arvioitu ajansäästö · 2 min 22 s')
+  await tab(page, 2).click()
+  await tab(page, 0).click()
+  await steps.locator('summary').click()
+  await expect(estimate).toHaveValue('2,5')
+  await estimate.fill('0,1')
+  await expect(steps.locator('.time-difference')).toHaveText('Avustajan ajo kesti pidempään · 2 s')
+  await estimate.fill('0')
+  await expect(steps.locator('.time-difference')).toHaveCount(0)
+  await page.locator('#purpose').fill('Uusi ajastettu harjoitus')
+  await expect(steps).toHaveCount(0)
   await expect(page.locator('#purpose')).toBeEnabled()
 })
 

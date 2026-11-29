@@ -29,8 +29,8 @@ import { localResult, warnings, type Result } from '../src/review'
 import { Tabs, TabsList, TabsTrigger, TabsContent } from './ui/tabs'
 import { stageNotice } from '../src/stage-notice'
 import { makeProfile } from '../src/profile'
-import { readAssessment, streamType, type Progress } from '../src/assessment-events'
-import { CompletedSteps, RunStatus } from './run-status'
+import { readAssessment, streamType, type LiveProgress } from '../src/assessment-events'
+import { CompletedSteps, RunStatus, formatDuration } from './run-status'
 import { WorkspacePanels } from './ui/resizable'
 import Editor from './editor'
 import {
@@ -63,8 +63,8 @@ export default function Workspace() {
   const [runs, setRuns] = useState<Runs>({}),
     [busy, setBusy] = useState<Stage | null>(null),
     busyRef = useRef(false)
-  const [failed, setFailed] = useState<Partial<Record<Stage, boolean>>>({})
-  const [progress, setProgress] = useState<Progress | null>(null)
+  const [failed, setFailed] = useState<Partial<Record<Stage, { durationMs: number }>>>({})
+  const [progress, setProgress] = useState<LiveProgress | null>(null)
   const [notice, setNotice] = useState(''),
     [errors, setErrors] = useState<Partial<Record<Stage, string>>>({})
   const [reasons, setReasons] = useState<Partial<Record<Stage, string>>>({}),
@@ -138,15 +138,18 @@ export default function Workspace() {
     const current = version.current
     importJob.current++
     busyRef.current = true
-    setProgress(useAI ? 'sending' : null)
+    const started = performance.now()
+    setProgress(useAI ? { phase: 'sending', receivedAt: started } : null)
     setBusy(s)
-    setFailed((old) => ({ ...old, [s]: false }))
+    setFailed((old) => ({ ...old, [s]: undefined }))
     setErrors((old) => ({ ...old, [s]: '' }))
     setNotice('')
     try {
       let result: Result
-      if (pages || (hosted && !useAI)) result = localResult(idea, s)
-      else {
+      if (pages || (hosted && !useAI)) {
+        result = localResult(idea, s)
+        result.timing = { totalMs: Math.round(performance.now() - started), phaseMs: {} }
+      } else {
         const response = await fetch('/api/assess', {
           method: 'POST',
           headers: {
@@ -161,7 +164,9 @@ export default function Workspace() {
           window.location.replace('/kirjaudu')
           return
         }
-        const body = await readAssessment(response, setProgress)
+        const body = await readAssessment(response, (phase, timing) =>
+          setProgress({ phase, timing, receivedAt: performance.now() }),
+        )
         result = hosted ? { ...body, findings: localResult(idea, s).findings } : body
       }
       if (current === version.current) {
@@ -177,7 +182,7 @@ export default function Workspace() {
       }
     } catch (e) {
       if (current === version.current) {
-        setFailed((old) => ({ ...old, [s]: true }))
+        setFailed((old) => ({ ...old, [s]: { durationMs: performance.now() - started } }))
         setErrors((old) => ({ ...old, [s]: e instanceof Error ? e.message : 'Yhteys katkesi.' }))
       }
     } finally {
@@ -185,6 +190,12 @@ export default function Workspace() {
       busyRef.current = false
       setBusy(null)
     }
+  }
+  function setManualMinutes(s: Stage, manualMinutes: string) {
+    setRuns((old) => {
+      const run = old[s]
+      return run ? { ...old, [s]: { ...run, manualMinutes } } : old
+    })
   }
   function review(s: Stage) {
     const reason = (reasons[s] ?? '').trim()
@@ -523,13 +534,25 @@ export default function Workspace() {
                         </button>
                       )}
                       {busy && busy !== s && <p>Arviointi käynnissä: {stages[busy].title}</p>}
-                      {busy && progress && <RunStatus phase={progress} />}
+                      {busy && progress && <RunStatus progress={progress} />}
                       {busy && busy !== s && (
                         <button className="text-btn" onClick={() => setStage(busy)}>
                           Näytä käynnissä oleva arvio
                         </button>
                       )}
-                      {r?.result.ai && !stale && !busy && !failed[s] && <CompletedSteps />}
+                      {r && !stale && !busy && !failed[s] && (r.result.ai || r.result.timing) && (
+                        <CompletedSteps
+                          ai={!!r.result.ai}
+                          timing={r.result.timing}
+                          manualMinutes={r.manualMinutes ?? ''}
+                          onManualMinutes={(value) => setManualMinutes(s, value)}
+                        />
+                      )}
+                      {failed[s] && (
+                        <p className="meta">
+                          Aikaa yritykseen kului {formatDuration(failed[s].durationMs)}.
+                        </p>
+                      )}
                       {errors[s] && (
                         <p className="error" role="alert">
                           {errors[s]}

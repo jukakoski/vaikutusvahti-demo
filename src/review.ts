@@ -1,7 +1,7 @@
 import { makeProfile, signals, type Profile } from './profile.ts'
 export { signals } from './profile.ts'
 import { screenProfile, screeningTitles, type Screening } from './screening.ts'
-import type { Usage } from './assessment-events.ts'
+import type { Usage, RunTiming } from './assessment-events.ts'
 import { fields, supplied, type Idea, type Key, type Stage } from './case.ts'
 import { sources, type SourceId } from './sources.ts'
 
@@ -33,6 +33,7 @@ export type Result = {
   indexed?: IndexedRef[]
   library: string
   mode: string
+  timing?: RunTiming
   ai?: ModelReview
   screening?: Screening
   model?: string
