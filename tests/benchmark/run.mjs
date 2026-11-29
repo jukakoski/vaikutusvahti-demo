@@ -9,7 +9,9 @@ import { buildWorkflow } from '../../server/workflow.ts'
 import { configuration } from '../../server/provider.ts'
 import { fixture, jsonLines, observed, score, digest, keyed } from './score.mjs'
 
-const [mode, dirArg, humanFile] = process.argv.slice(2)
+import { loadRun, reportFromFiles } from './report.mjs'
+
+const [mode, dirArg, humanFile, narrativeFile] = process.argv.slice(2)
 const cases = jsonLines(fixture('cases.jsonl'))
 if (cases.length !== 100 || keyed(cases).size !== 100)
   throw Error('Tarvitaan 100 yksilöityä tapausta.')
@@ -96,6 +98,17 @@ if (mode === 'rules') {
 } else if (mode === 'blind') {
   for (const { id, stage, idea } of cases)
     console.log(JSON.stringify({ id, stage, idea, labels: null, analysis: '', reviewer: '' }))
+} else if (mode === 'blind-text') {
+  for (const { id, ai } of await loadRun(dirArg, cases)) {
+    if (ai)
+      console.log(
+        JSON.stringify({ id, analysis: ai.analysis, question: ai.question, labels: null }),
+      )
+  }
+} else if (mode === 'report') {
+  const result = await reportFromFiles(dirArg, humanFile)
+  console.log(JSON.stringify(result, null, 2))
+  if (!result.structured.passed || !result.narrative.passed) process.exitCode = 1
 } else if (mode === 'compare') {
   if (!dirArg || !humanFile) throw Error('Anna ajohakemisto ja ihmisen täyttämä JSONL.')
   const annotations = jsonLines(humanFile)
@@ -105,19 +118,27 @@ if (mode === 'rules') {
   const reviewed = annotations.filter((r) => r.labels !== null)
   if (reviewed.some((r) => !r.reviewer?.trim() || !r.analysis?.trim()))
     throw Error('Kirjaa arvioija ja perustelu.')
-  const rows = await Promise.all(
-    reviewed.map(async (r) => {
-      const out = JSON.parse(await readFile(join(dirArg, r.id + '.json'), 'utf8'))
-      return { id: r.id, ...out.actual }
-    }),
-  )
+  const reviewedIds = new Set(reviewed.map((r) => r.id))
+  const rows = (await loadRun(dirArg, cases)).filter((r) => r.ai && reviewedIds.has(r.id))
+  const narrative = narrativeFile ? jsonLines(narrativeFile) : null
+  if (narrative && narrative.some((r) => !known.has(r.id)))
+    throw Error('Tuntematon tekstiluokitus.')
   const ref = keyed(jsonLines(fixture('reference.jsonl')))
   console.log(
     JSON.stringify(
       {
         reviewed: reviewed.length,
         remaining: cases.length - reviewed.length,
-        agentVsHuman: score(reviewed, rows),
+        structuredVsHuman: score(
+          reviewed,
+          rows.map((r) => ({ id: r.id, ...r.actual })),
+        ),
+        narrativeVsHuman: narrative
+          ? score(
+              reviewed,
+              narrative.filter((r) => reviewedIds.has(r.id) && rows.some((out) => out.id === r.id)),
+            )
+          : null,
         codexVsHuman: score(
           reviewed,
           reviewed.map((r) => ref.get(r.id)),
@@ -127,4 +148,7 @@ if (mode === 'rules') {
       2,
     ),
   )
-} else throw Error('Valitse rules, live HAKEMISTO, blind tai compare HAKEMISTO IHMISARVIOT.jsonl.')
+} else
+  throw Error(
+    'Valitse rules, live, blind, blind-text, report tai compare. Katso tests/benchmark/README.md.',
+  )

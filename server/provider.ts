@@ -185,9 +185,19 @@ export function validateAnswer(answer: string, rows: Finding[]): ModelReview {
     )
   )
     throw Error('Mallin vastaus hylättiin.')
+  const text = x.analysis + ' ' + x.question
+  // A single vulnerability signal cannot establish the Article 35 high-risk threshold.
+  if (
+    /(?:lasten|lapsen|alaikäisten) (?:osallistuminen|mukanaolo) (?:yksin(?:ään)?|itsessään) (?:ratkaisee|riittää|edellyttää|aiheuttaa)[^.!?]{0,50}(?:dpia|vaikutustenarvio)/iu.test(
+      text,
+    )
+  ) {
+    throw new ParticipantMismatch(
+      'Arvioi korkean riskin kynnys käsittelyn kokonaisuudesta. Kirjaa konkreettinen korjaustoimi osallistujakuvaukseen.',
+    )
+  }
   const participant = rows.find((r) => needsAttention(r) && r.field === 'vulnerable_data_subjects')
   if (participant) {
-    const text = x.analysis + ' ' + x.question
     const mentionsChildren = /laps|laste|alaikäi/i.test(text)
     if (
       (participant.relatedField && !participant.id.startsWith('support-') && !mentionsChildren) ||

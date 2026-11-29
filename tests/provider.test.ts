@@ -287,3 +287,23 @@ test('Avustaja tarkistaa uudelleen vahvistetun ryhmän kanssa ristiriitaisen mal
     assert.deepEqual(run.result.ai?.usage, { input: 80, output: 40 })
   }
 })
+
+test('Lapsihavainto ei oikeuta ratkaisemaan DPIA-velvollisuutta yksinään', () => {
+  const rows = assess({ data_subjects: ['Lapset'], vulnerable_data_subjects: false }, 'risk')
+  function answer(claim: string) {
+    return JSON.stringify({
+      source: 'transparency',
+      analysis: 'Lasten osallistuminen ja Ei-valinta ovat ristiriidassa. ' + claim,
+      question: 'Korjaatko haavoittuvuusvalinnan?',
+    })
+  }
+  assert.throws(() =>
+    validateAnswer(
+      answer('Lasten osallistuminen yksin ratkaisee DPIA-velvollisuuden tarpeen arvioinnin.'),
+      rows,
+    ),
+  )
+  assert.ok(
+    validateAnswer(answer('Lasten osallistuminen ei yksin ratkaise DPIA-velvollisuutta.'), rows),
+  )
+})

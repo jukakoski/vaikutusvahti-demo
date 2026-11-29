@@ -18,7 +18,8 @@
     "avain": "python3 scripts/set-key.py",
     "build:hosted": "NEXT_TELEMETRY_DISABLED=1 next build cloud",
     "start:hosted": "next start cloud",
-    "start:rag": "node server/rag-service.ts"
+    "start:rag": "node server/rag-service.ts",
+    "benchmark": "node tests/benchmark/run.mjs"
   },
   "dependencies": {
     "@ai-sdk/openai": "3.0.147",

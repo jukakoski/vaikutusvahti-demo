@@ -36,6 +36,8 @@ Malli on lukittu tunnukseen `anthropic/claude-haiku-5.5`, OpenRouterin yleiseen 
 
 ## Testit ja rajat
 
+100 itsenäisen synteettisen tapauksen kokeessa verrattiin oikean mallin kirjoittamaa arviota ja sovelluksen rakenteisia havaintoja etukäteen kirjattuihin odotuksiin. Raportissa on osuvuus, puuttuvat ja ylimääräiset löydökset, kestot sekä kustannusarvio. [Benchmark-raportti](docs/benchmark/RAPORTTI.md) · [Uusinta-ajo ja ihmisen sokkoarviointi](tests/benchmark/README.md)
+
 Codex toteutti sovelluksen, itse kirjoitetut esimerkit ja testit. TypeScript, Next.js, React ja shadcn/ui:n Radix-välilehdet muodostavat käyttöliittymän. Mastra hoitaa lähdehaun ja varsinaisen malliarvion palvelimella. GitHub Actions ajaa lintin, tyypityksen, yksikkö- ja selaintestit, riippuvuusauditoinnin, Semgrepin sekä Gitleaksin Git-historialle ja Pages-koosteelle. Yksityisen tiedoston ja muistiinpanon tuontikoe ajetaan vain paikallisesti antamalla testiprosessille `VV_TEST_CASE` ja `VV_TEST_NOTE`. [Tarkistusten ajohistoria](https://github.com/jukakoski/vaikutusvahti-demo/actions)
 
 Suurin riski on liian varma arvio niukasta kuvauksesta. Sanastohaku voi ohittaa merkityksen tai löytää epärelevantin kohdan. Malli voi tulkita oikeankin lähteen väärin. Rooli ja tarkistus ovat harjoituksen omia kirjauksia. Seuraavassa kokeessa riippumaton tietosuoja-asiantuntija vertaisi varoituksia ja perusteluja omiin arvioihinsa sekä mittaisi puuttuvien kriittisten havaintojen osuuden.
