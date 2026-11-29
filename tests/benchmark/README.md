@@ -79,3 +79,5 @@ Valitse oletukseksi hyväksymisrajat täyttävä asetus. Jos molemmat läpäisev
 
 
 Molemmilla tasoilla yksi vastaus hylättiin. Toisessa iteraatiossa käytetään low-asetusta ja samoja hyväksymisrajoja. Agentille näytetään lomakkeen suomenkieliset tilat. Se nimeää ristiriidan molemmat vastaukset ja saa yhden korjausyrityksen myös, jos vastaus ei läpäise muoto-, lähde- tai päätöstarkistusta. Pisteytä kaikki sata tapausta uudessa ajossa. Säilytä myös ensimmäisen iteraation molemmat tulokset.
+
+Toisen iteraation teksteissä näkyi perusteettomia lapsiryhmiä. Viimeisessä low-ajossa yleinen osallistujaohje rajataan tapauksen tunnistettuihin ryhmiin ja tueton lapsiryhmämaininta pyydetään korjaamaan ennen tuloksen näyttämistä. Aja jälleen kaikki 100 tapausta ja pisteytä myös väärät hälytykset ja puuttuvat vastaukset. Raportoi tämä ajo erikseen ja säilytä aiempien iteraatioiden tulokset.

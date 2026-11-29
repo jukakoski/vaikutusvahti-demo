@@ -364,3 +364,15 @@ test('Hylätty viite korjataan kerran samoilla ehdoilla ja toistuva virhe pysäy
     if (run.status === 'success') assert.deepEqual(run.result.ai?.usage, { input: 20, output: 10 })
   }
 })
+
+test('Lain esimerkki tai aikuisen tuen tarve ei tuo lapsiryhmää käyttäjän arvioon', () => {
+  for (const idea of [{}, { vulnerable_data_subjects: true, data_subjects: ['Avustetut aikuiset'] }]) {
+    const rows = assess(idea, 'risk')
+    const answer = (analysis: string) => JSON.stringify({
+      analysis, question: 'Kuka testaa suojatoimen käytännössä?', source: rows[0].source,
+    })
+    assert.throws(() => validateAnswer(answer('Ilmoitettu lapsiryhmä tarvitsee lisäsuojaa.'), rows))
+    assert.throws(() => validateAnswer(answer('Testaa pääsy lapsille tarkoitettuihin tietoihin.'), rows))
+    assert.ok(validateAnswer(answer('Tieto voi paljastua, jos käyttöoikeus on liian laaja.'), rows))
+  }
+})
