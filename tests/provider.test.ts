@@ -233,3 +233,57 @@ test('Incomplete output gets one same-route completion attempt and includes both
   if (run.status === 'success') assert.deepEqual(run.result.ai?.usage, { input: 240, output: 64 })
   assert.equal(calls, 2)
 })
+
+test('Valmiiksi kuvattu lapsiryhmä ei muutu puuttuvaksi valinnaksi mallin yhteenvedossa', () => {
+  const rows = assess({ data_subjects: ['Lapset'], vulnerable_data_subjects: true }, 'risk')
+  const response = (analysis: string) =>
+    JSON.stringify({
+      source: 'transparency',
+      analysis,
+      question: 'Miten palvelun omistaja testaa lapsen ohjeen ymmärrettävyyttä?',
+    })
+  assert.throws(() =>
+    validateAnswer(response('Lasten tietojen käsittelyn valinta jää täydennettäväksi.'), rows),
+  )
+  assert.throws(() => validateAnswer(response('Lomakkeesta ei selviä, osallistuuko lapsia.'), rows))
+  assert.ok(
+    validateAnswer(
+      response('Lapsi voi tarvita apua virheen korjaamiseen. Auttajan rooli on vielä avoin.'),
+      rows,
+    ),
+  )
+})
+
+test('Avustaja tarkistaa uudelleen vahvistetun ryhmän kanssa ristiriitaisen mallivastauksen', async () => {
+  const idea = { data_subjects: ['Kerholapset', 'Lapset'], vulnerable_data_subjects: true }
+  let calls = 0
+  const flow = buildWorkflow(config, [], async (_, init) => {
+    const prompt = JSON.parse(String(init?.body)).messages.at(-1).content
+    assert.match(JSON.stringify(prompt), /Haavoittuvuuden valinta on Kyllä/)
+    const analysis =
+      ++calls === 1
+        ? 'Lasten tietojen käsittelyn valinta jää täydennettäväksi.'
+        : 'Lapselle tulee tarjota ymmärrettävä ohje tietojen korjaamisesta.'
+    const content = JSON.stringify({
+      analysis,
+      question: 'Kuka testaa lapsen ikätasolle sopivan ohjeen?',
+      source: 'transparency',
+    })
+    return Response.json({
+      id: 'fixture',
+      model: haiku,
+      created: 1,
+      choices: [{ index: 0, message: { role: 'assistant', content }, finish_reason: 'stop' }],
+      usage: { prompt_tokens: 40, completion_tokens: 20 },
+    })
+  })
+  const run = await (
+    await flow.createRun()
+  ).start({ inputData: { idea, stage: 'risk', useAI: true } })
+  assert.equal(run.status, 'success')
+  assert.equal(calls, 2)
+  if (run.status === 'success') {
+    assert.match(run.result.ai!.analysis, /ymmärrettävä ohje/)
+    assert.deepEqual(run.result.ai?.usage, { input: 80, output: 40 })
+  }
+})

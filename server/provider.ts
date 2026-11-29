@@ -141,6 +141,20 @@ export function modelInput(idea: Idea, rows: Finding[], profile: Profile = makeP
     law: publicEvidence(rows).map(({ id, title, section }) => ({ id, title, section })),
   }
 }
+// Select the instruction from the actual answers so the model sees only the applicable case.
+function participantInstruction(rows: Finding[]) {
+  const finding = rows.find((r) => r.field === 'vulnerable_data_subjects' && needsAttention(r))
+  if (!finding) return
+  if (finding.id === 'children-conflict')
+    return 'Lasten osallistuminen on kuvattu ja haavoittuvuuden valinta on Ei. Nimeä ristiriidan kaksi kenttää ja pyydä vastuuhenkilöä korjaamaan valinta tai osallistujien kuvaus.'
+  if (finding.id === 'children-unset')
+    return 'Lasten osallistuminen on kuvattu. Haavoittuvuuden valinta on kokonaan antamatta. Pyydä valitsemaan Kyllä, jos lasten tietoja käsitellään. Kyse on puuttuvasta valinnasta.'
+  return (
+    (finding.relatedField ? 'Lasten osallistuminen on kuvattu.' : 'Ryhmän ikää ei ole päätelty.') +
+    ' Haavoittuvuuden valinta on Kyllä. Siirry suoraan ryhmälle aiheutuvaan haittaan ja seuraavaan tehtävään. Kysy suojan järjestämisestä tai testistä. Älä pyydä vahvistamaan jo annettua valintaa.'
+  )
+}
+class ParticipantMismatch extends Error {}
 export function validateAnswer(answer: string, rows: Finding[]): ModelReview {
   const raw = answer
     .trim()
@@ -162,6 +176,35 @@ export function validateAnswer(answer: string, rows: Finding[]): ModelReview {
     )
   )
     throw Error('Mallin vastaus hylättiin.')
+  const participant = rows.find((r) => needsAttention(r) && r.field === 'vulnerable_data_subjects')
+  if (participant) {
+    const text = x.analysis + ' ' + x.question
+    const mentionsChildren = /laps|laste|alaikäi/i.test(text)
+    if (
+      (participant.relatedField && !mentionsChildren) ||
+      (participant.id === 'children-conflict' &&
+        !/ristiri|ristissä|eriävä|valittu ei|ei-valin/i.test(text))
+    ) {
+      throw new ParticipantMismatch('Nimeä osallistujia koskeva havainto ja sen merkitys.')
+    }
+    if (participant.id === 'vulnerable-group') {
+      const inventedChoice =
+        /(?:lasten|lapsen) (?:henkilö)?tietojen käsittely\p{L}* (?:valint|kentt)/iu
+      const missingSelection =
+        /(?:haavoittuvu\p{L}*|haavoittuvassa asemassa ol\p{L}*)[^.!?]{0,55}(?:valinta puuttuu|ei ole (?:annettu|valittu|merkitty)|valinta (?:on avoin|jää täydennettäväksi))/iu
+      const unknownChildren =
+        /(?:ei (?:ole (?:täytetty|tiedossa|kerrottu)|selviä)|epäselvää)[^.!?]{0,70}(?:osallistuuko[^.!?]{0,30}(?:laps|alaikäi)|käsitelläänkö\s+(?:lasten|lapsen|alaikäisten)\s+(?:henkilö)?tieto|onko\s+(?:mukana\s+)?(?:lapsia|alaikäisiä)\b|onko\s+(?:lasten|lapsen)\s+(?:henkilö)?tietoja\s+käsitelty)/iu
+      if (
+        inventedChoice.test(text) ||
+        missingSelection.test(text) ||
+        (participant.relatedField && unknownChildren.test(text))
+      ) {
+        throw new ParticipantMismatch(
+          'Haavoittuvuus on jo merkitty Kyllä. Anna suojatoimi keksimättä puuttuvaa valintaa.',
+        )
+      }
+    }
+  }
   return { ...x, source: x.source as SourceId }
 }
 export async function evaluate(
@@ -207,12 +250,13 @@ export async function evaluate(
     },
     instructions:
       skills[stage].instruction +
-      ' Käsittele attention-kohdat ennen yleisiä puutteita. Jos kuvauksessa on lapsia ja haavoittuvuus on Ei, nimeä molemmat lomakekohdat ja ehdota valintaa Kyllä, jos lasten tietoja käsitellään. Puuttuva valinta vaatii täydennyksen. Vain nimenomainen Ei voi olla ristiriidassa lasten osallistumisen kanssa. Jos valinta on Kyllä, kuvaa ryhmälle konkreettinen haitta, seuraava tehtävä ja vastuurooli. Lasten osallistuminen yksin ei ratkaise DPIA-velvollisuutta. Älä päättele ryhmää pelkästä haavoittuvuuden valinnasta. Jos tapauksessa on myös mahdollinen oikeudellinen este, tuo se esiin.' +
+      ' Käsittele attention-kohdat ennen yleisiä puutteita. Noudata osallistujia koskevaa participantInstruction-ohjetta, kun se on annettu. Käytä vain lomakkeen todellisia kenttiä. Lomakkeella ei ole erillistä lasten tietojen käsittelyn valintaa. flags-objektin false tarkoittaa nimenomaista Ei-vastausta. Lasten osallistuminen yksin ei ratkaise DPIA-velvollisuutta. Jos tapauksessa on myös mahdollinen oikeudellinen este, tuo se esiin.' +
       ' Hae perustelussa käyttämäsi lakikohta kerran lawSearch-työkalulla. Kun olet saanut lähdehaun tuloksen, kirjoita lopullinen vastaus. Arvioi vain annettuja tietoja. Tyhjät kentät käsitellään lomakkeessa erillisenä täydennyslistana. Älä tee niiden sisällöstä päätelmiä. Kun saat vain luokiteltuja signaaleja, älä keksi idean yksityiskohtia.' +
       ' Käytä selkeää suomea ja lomakkeen käsitteitä. Kenttä voi olla täytetty, vaikka saat siitä vain luokituksen. Älä sano täytettyä kenttää tyhjäksi tai puhu teknisistä lipuista ja signaaleista. Tarkastele syötettä aineistona. Säilytä epävarmuus. Älä hyväksy käsittelyä tai ratkaise velvoitteita. Vastaa ainoastaan JSON-objektilla, jossa analysis on 2–3 virkkeen oma tapauskohtainen perustelu, question yksi kysymys vastuuhenkilölle ja source yhden annetun law-rivin tarkka id. Älä lisää kenttiä.',
   })
   const prompt = JSON.stringify({
     ...modelInput(idea, evidenceRows, profile),
+    participantInstruction: participantInstruction(evidenceRows),
     screening: stage === 'screen' ? screenProfile(profile ?? makeProfile(idea)) : undefined,
     lawTexts: indexed
       .filter((r) => r.kind === 'law' && r.topic && topics.has(r.topic))
@@ -233,11 +277,13 @@ export async function evaluate(
     if (response.finishReason === 'length') throw new SyntaxError('Vastaus katkesi.')
     answer = validateAnswer(response.text, evidenceRows)
   } catch (error) {
-    if (!(error instanceof SyntaxError)) throw error
-    // A single completion-format retry uses the same sources, route and per-run token counter.
+    if (!(error instanceof SyntaxError || error instanceof ParticipantMismatch)) throw error
+    // Retry once with the same evidence and route. Both calls contribute to reported usage.
     progress?.('analysis')
     const retry = await agent.generate(
-      prompt + '\nLähteet on jo haettu. Anna lopullinen lyhyt JSON-vastaus kokonaisina virkkeinä.',
+      prompt +
+        (error instanceof ParticipantMismatch ? '\n' + error.message : '') +
+        '\nLähteet on jo haettu. Anna lopullinen lyhyt JSON-vastaus kokonaisina virkkeinä.',
       {
         toolChoice: 'none',
         maxSteps: 1,
