@@ -29,6 +29,8 @@ import { examples } from '../src/examples'
 import { localResult, warnings, type Result } from '../src/review'
 import { Tabs, TabsList, TabsTrigger, TabsContent } from './ui/tabs'
 import { makeProfile } from '../src/profile'
+import { readAssessment, streamType, type Progress } from '../src/assessment-events'
+import { RunStatus } from './run-status'
 import Editor from './editor'
 import { Results, PrintSummary, Source, order, type Run, type Runs } from './assessment'
 
@@ -58,6 +60,7 @@ export default function Workspace() {
   const [runs, setRuns] = useState<Runs>({}),
     [busy, setBusy] = useState<Stage | null>(null),
     busyRef = useRef(false)
+  const [progress, setProgress] = useState<Progress | null>(null)
   const [notice, setNotice] = useState(''),
     [errors, setErrors] = useState<Partial<Record<Stage, string>>>({})
   const [reasons, setReasons] = useState<Partial<Record<Stage, string>>>({}),
@@ -66,7 +69,8 @@ export default function Workspace() {
     { time: string; revision: number; stage: Stage; role: string; reason: string; mode: string }[]
   >([])
   const blockers = warnings(idea),
-    count = fields.filter((f) => supplied(idea[f[0]])).length
+    missing = fields.filter(([key]) => !supplied(idea[key])),
+    count = fields.length - missing.length
   const printable = order.some((s) => runs[s]?.rev === rev && runs[s]?.review)
   function advance() {
     version.current++
@@ -91,6 +95,7 @@ export default function Workspace() {
     )
   }
   function edit(key: Key, value: Idea[Key]) {
+    if (busyRef.current) return
     importJob.current++
     advance()
     select('edited')
@@ -115,7 +120,7 @@ export default function Workspace() {
         throw Error('Tiedosto ei ole kelvollista JSONia.')
       }
       const parsed = parseIdea(data)
-      if (job !== importJob.current || !mayReplace()) return
+      if (job !== importJob.current || busyRef.current || !mayReplace()) return
       replace(parsed, 'imported')
       setNotice('JSON tuotu. Tarkista lomakkeen tiedot.')
     } catch (error) {
@@ -126,7 +131,9 @@ export default function Workspace() {
   async function run(s: Stage, useAI: boolean) {
     if (busyRef.current) return
     const current = version.current
+    importJob.current++
     busyRef.current = true
+    setProgress(useAI ? 'sending' : null)
     setBusy(s)
     setErrors((old) => ({ ...old, [s]: '' }))
     setNotice('')
@@ -138,17 +145,17 @@ export default function Workspace() {
           method: 'POST',
           headers: {
             'Content-Type': 'application/json',
+            Accept: useAI ? streamType : 'application/json',
           },
           body: JSON.stringify(
             hosted ? { stage: s, profile: makeProfile(idea) } : { idea, stage: s, useAI },
           ),
         })
-        const body = await response.json()
         if (hosted && response.status === 401) {
           window.location.replace('/kirjaudu')
           return
         }
-        if (!response.ok) throw Error(body.error || 'Palvelu ei vastannut.')
+        const body = await readAssessment(response, setProgress)
         result = hosted ? { ...body, findings: localResult(idea, s).findings } : body
       }
       if (current === version.current) {
@@ -162,6 +169,7 @@ export default function Workspace() {
       if (current === version.current)
         setErrors((old) => ({ ...old, [s]: e instanceof Error ? e.message : 'Yhteys katkesi.' }))
     } finally {
+      setProgress(null)
       busyRef.current = false
       setBusy(null)
     }
@@ -230,6 +238,7 @@ export default function Workspace() {
               Harjoitustapaus
               <select
                 id="sample"
+                disabled={!!busy}
                 value={selection}
                 onChange={(e) => {
                   if (mayReplace()) replace(examples[Number(e.target.value)], e.target.value)
@@ -248,19 +257,21 @@ export default function Workspace() {
             <div className="case-actions">
               <button
                 className="secondary"
+                disabled={!!busy}
                 onClick={() => {
                   if (mayReplace()) replace({}, 'new')
                 }}
               >
                 <FilePlus2 size={17} /> Uusi tapaus
               </button>
-              <button className="secondary" onClick={() => file.current?.click()}>
+              <button className="secondary" disabled={!!busy} onClick={() => file.current?.click()}>
                 <Upload size={17} /> Tuo JSON
               </button>
               <input
                 hidden
                 ref={file}
                 type="file"
+                disabled={!!busy}
                 aria-label="Tuo tapaustiedosto"
                 accept=".json,application/json"
                 onChange={importFile}
@@ -278,7 +289,7 @@ export default function Workspace() {
                 const r = runs[s],
                   state = status(r, rev),
                   Icon = icons[s],
-                  checked = state === 'AI-arvio tarkistettu'
+                  checked = busy !== s && state === 'AI-arvio tarkistettu'
                 return (
                   <TabsTrigger value={s} key={s}>
                     <Icon size={20} />
@@ -344,7 +355,13 @@ export default function Workspace() {
                         </section>
                       )}
                       {s === 'intake' ? (
-                        <Editor idea={idea} onChange={edit} />
+                        <fieldset
+                          className="editor-lock"
+                          aria-label="Tapauksen lähtötiedot"
+                          disabled={!!busy}
+                        >
+                          <Editor idea={idea} onChange={edit} />
+                        </fieldset>
                       ) : (
                         <section className="case-summary">
                           <p className="kicker">Arvioitava idea</p>
@@ -378,11 +395,25 @@ export default function Workspace() {
                               <span>{count} / 18</span>
                             </div>
                             <progress max={18} value={count} aria-label="Annetut kentät" />
+                            {missing.length > 0 && (
+                              <details className="required-list">
+                                <summary>Pakollisia tietoja puuttuu ({missing.length})</summary>
+                                <p>
+                                  Voit arvioida jo annetut tiedot. Täydennä nämä kohdat ennen
+                                  lopullista tarkistusta.
+                                </p>
+                                <ul>
+                                  {missing.map(([key, label]) => (
+                                    <li key={key}>{label}</li>
+                                  ))}
+                                </ul>
+                              </details>
+                            )}
                           </>
                         )}
                         <button
                           className="primary"
-                          disabled={!!busy}
+                          disabled={!!busy || (!pages && count === 0)}
                           onClick={() => run(s, !pages)}
                         >
                           <ScanText size={17} />
@@ -390,6 +421,9 @@ export default function Workspace() {
                             ? 'Arvio käynnissä…'
                             : stages[s].action + (pages ? ' · sääntöarvio' : hosted ? '' : ' · AI')}
                         </button>
+                        {!pages && count === 0 && (
+                          <p className="meta">Anna vähintään yksi lähtötieto arvioitavaksi.</p>
+                        )}
                         {!pages && !hosted && (
                           <button
                             className="text-btn"
@@ -397,6 +431,12 @@ export default function Workspace() {
                             onClick={() => run(s, false)}
                           >
                             Aja paikallinen sääntöarvio
+                          </button>
+                        )}
+                        {busy === s && progress && <RunStatus phase={progress} />}
+                        {busy && busy !== s && (
+                          <button className="text-btn" onClick={() => setStage(busy)}>
+                            Näytä käynnissä oleva arvio
                           </button>
                         )}
                         {errors[s] && (
@@ -423,7 +463,11 @@ export default function Workspace() {
                             <>
                               <label>
                                 Arvioijan rooli
-                                <select value={role} onChange={(e) => setRole(e.target.value)}>
+                                <select
+                                  disabled={!!busy}
+                                  value={role}
+                                  onChange={(e) => setRole(e.target.value)}
+                                >
                                   <option>Tietosuoja-asiantuntija</option>
                                   <option>Prosessivastaava</option>
                                   <option>Rekisterinpitäjän edustaja</option>
@@ -433,6 +477,7 @@ export default function Workspace() {
                                 Perustelu ja jatkotoimi
                                 <textarea
                                   maxLength={800}
+                                  disabled={!!busy}
                                   value={reasons[s] ?? ''}
                                   onChange={(e) =>
                                     setReasons((old) => ({ ...old, [s]: e.target.value }))

@@ -1,14 +1,15 @@
 import { auth } from '../../../auth'
 import { requestEvidence } from '../../../../server/request-evidence'
-import { fromProfile } from '../../../../src/profile'
+import { streamType } from '../../../../src/assessment-events'
+import { assessmentResponse } from '../../../../server/assessment-response'
+import { fromProfile, type Profile } from '../../../../src/profile'
 import { stages, type Stage } from '../../../../src/case'
 import { configuration } from '../../../../server/provider'
 import { buildWorkflow } from '../../../../server/workflow'
 export const runtime = 'nodejs'
-export const maxDuration = 110
+export const maxDuration = 250
 const json = (status: number, body: unknown) =>
   Response.json(body, { status, headers: { 'Cache-Control': 'no-store' } })
-let active = false
 export async function POST(req: Request) {
   let origin: URL
   try {
@@ -27,8 +28,7 @@ export async function POST(req: Request) {
   if (!(await auth())?.user) return json(401, { error: 'Kirjaudu demoon.' })
   const config = configuration(process.env)
   if (!config) return json(503, { error: 'AI-avustaja ei ole tällä hetkellä käytettävissä.' })
-  if (active) return json(429, { error: 'Arvio on kesken. Yritä hetken kuluttua.' })
-  let idea, stage: Stage
+  let idea, stage: Stage, profile: Profile
   try {
     const reader = req.body?.getReader()
     if (!reader) throw Error()
@@ -53,25 +53,29 @@ export async function POST(req: Request) {
       throw Error()
     stage = body.stage
     idea = fromProfile(body.profile)
+    profile = body.profile
   } catch {
     return json(400, { error: 'Lähetä vain lomakkeen luokittelemat signaalit.' })
   }
-  if (!idea.purpose) return json(422, { error: 'Kirjaa idean käyttötarkoitus.' })
-  if (active) return json(429, { error: 'Arvio on kesken.' })
-  active = true
-  try {
-    const workflow = buildWorkflow(config, [], fetch, undefined, requestEvidence)
-    const result = await (
-      await workflow.createRun()
-    ).start({ inputData: { idea, stage, useAI: true } })
-    if (result.status !== 'success')
-      return json(502, {
-        error: 'AI-avustajan arviota ei saatu. Kokeile hetken kuluttua uudelleen.',
-      })
-    return json(200, { ...result.result, model: undefined, library: 'Julkinen lähdekirjasto' })
-  } catch {
-    return json(502, { error: 'Malliarvio epäonnistui.' })
-  } finally {
-    active = false
-  }
+  if (profile.fields.every((f) => f === 'missing'))
+    return json(422, { error: 'Anna vähintään yksi lähtötieto arvioitavaksi.' })
+  return assessmentResponse(
+    req.headers.get('accept') === streamType,
+    req.signal,
+    async (progress, signal) => {
+      const workflow = buildWorkflow(
+        config,
+        [],
+        fetch,
+        undefined,
+        (idea, stage) => requestEvidence(idea, stage, profile),
+        { progress, signal, profile },
+      )
+      const result = await (
+        await workflow.createRun()
+      ).start({ inputData: { idea, stage, useAI: true } })
+      if (result.status !== 'success') throw Error('Arviointi epäonnistui.')
+      return { ...result.result, model: undefined, library: 'Julkinen lähdekirjasto' }
+    },
+  )
 }

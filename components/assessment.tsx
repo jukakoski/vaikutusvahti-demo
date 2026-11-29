@@ -1,5 +1,6 @@
+import { UsageSummary } from './run-status'
 import { sources } from '../src/sources'
-import { fields, stages, type Idea, type Stage } from '../src/case'
+import { fields, supplied, stages, type Idea, type Stage } from '../src/case'
 import type { Finding, Result } from '../src/review'
 export type Review = { role: string; reason: string; time: string }
 export type Run = { rev: number; result: Result; review?: Review }
@@ -43,6 +44,9 @@ export function FindingCard({ f, result }: { f: Finding; result: Result }) {
   )
 }
 export function Results({ result }: { result: Result }) {
+  const gaps = result.findings.filter(
+    (f) => f.kind === 'Puuttuva tieto' && f.id.startsWith('field-'),
+  )
   return (
     <>
       <p className="meta">
@@ -69,6 +73,20 @@ export function Results({ result }: { result: Result }) {
             ))}
         </div>
       )}
+      {result.ai && <UsageSummary usage={result.ai.usage} />}
+      {gaps.length > 0 && (
+        <section className="required-results">
+          <h3>Pakolliset täydennykset ({gaps.length})</h3>
+          <p>
+            Puuttuva tieto jää arvion ulkopuolelle. Prosessivastaava täydentää seuraavat kentät.
+          </p>
+          <ul>
+            {gaps.map((f) => (
+              <li key={f.id}>{f.title}</li>
+            ))}
+          </ul>
+        </section>
+      )}
       {!!result.indexed?.length && (
         <details className="retrieved">
           <summary>Lähdehaun osumat ({result.indexed.length})</summary>
@@ -84,9 +102,11 @@ export function Results({ result }: { result: Result }) {
         </details>
       )}
       <div className="findings">
-        {result.findings.map((f) => (
-          <FindingCard key={f.id} f={f} result={result} />
-        ))}
+        {result.findings
+          .filter((f) => !gaps.includes(f))
+          .map((f) => (
+            <FindingCard key={f.id} f={f} result={result} />
+          ))}
       </div>
     </>
   )
@@ -101,6 +121,7 @@ function PrintResult({ result }: { result: Result }) {
       {result.ai && (
         <>
           <h3>AI-avustajan arvio</h3>
+          <UsageSummary usage={result.ai.usage} />
           <p>
             {result.ai.analysis} <Source id={result.ai.source} />
           </p>
@@ -142,6 +163,10 @@ export function PrintSummary({ idea, runs, rev }: { idea: Idea; runs: Runs; rev:
       <h2>{idea.service_name || 'Nimetön idea'}</h2>
       <p>
         Tarkistettuja vaiheita {checked.length} / 3. Päätös käsittelystä kuuluu rekisterinpitäjälle.
+      </p>
+      <p>
+        Arvio koskee annettuja tietoja. Pakollisia lähtötietoja puuttuu{' '}
+        {fields.filter(([key]) => !supplied(idea[key])).length} / {fields.length}.
       </p>
       <h2>Lähtötiedot</h2>
       <dl>

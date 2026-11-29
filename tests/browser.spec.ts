@@ -198,3 +198,59 @@ test('Yksityinen tuontitiedosto ja muistiinpano testataan vain paikallisesti', a
   await expect(page.locator('.output')).toContainText('Säilytys ja poisto')
   await expect(page.locator('.output')).toContainText('Puuttuva tieto')
 })
+
+test('Keskeneräinen lomake lukitaan ajon ajaksi ja vapautetaan virheestä sekä tuloksesta', async ({
+  page,
+}) => {
+  const release = Promise.withResolvers<void>()
+  let count = 0
+  const idea = { human_review: false }
+  await page.route('**/api/assess', async (route) => {
+    count++
+    expect(route.request().postDataJSON().idea).toEqual(idea)
+    expect(route.request().headers().accept).toBe('application/x-ndjson')
+    await release.promise
+    const end =
+      count === 1
+        ? { type: 'error', error: 'Koeyhteys katkesi.' }
+        : {
+            type: 'result',
+            result: {
+              ...localResult(idea, 'intake'),
+              ai: {
+                analysis: 'Ihmisen osallistuminen on selvitettävä.',
+                question: 'Kuka tarkistaa asian?',
+                source: 'basis',
+                usage: { input: 300, output: 33 },
+              },
+            },
+          }
+    await route.fulfill({
+      contentType: 'application/x-ndjson',
+      body:
+        JSON.stringify({ type: 'progress', phase: 'analysis' }) + '\n' + JSON.stringify(end) + '\n',
+    })
+  })
+  await page.goto('/')
+  await page.getByRole('button', { name: 'Uusi tapaus' }).click()
+  const action = page.getByRole('button', { name: 'Arvioi lähtötiedot · AI' })
+  await expect(action).toBeDisabled()
+  await page.locator('input[name=human_review][value=false]').locator('..').click()
+  await action.click()
+  await expect(page.locator('#purpose')).toBeDisabled()
+  await expect(page.getByRole('button', { name: 'Tuo JSON' })).toBeDisabled()
+  await expect(page.getByRole('region', { name: 'Arvioinnin eteneminen' })).toBeVisible()
+  await tab(page, 2).click()
+  await expect(page.getByRole('button', { name: 'Näytä käynnissä oleva arvio' })).toBeVisible()
+  await tab(page, 0).click()
+  release.resolve()
+  await expect(page.locator('main [role=alert]')).toHaveText('Koeyhteys katkesi.')
+  await expect(page.locator('#purpose')).toBeEnabled()
+  await action.click()
+  await expect(page.locator('.output')).toContainText('Pakolliset täydennykset (17)')
+  await expect(page.locator('.output .required-results li')).toHaveCount(17)
+  await expect(page.locator('.output .required-results')).not.toContainText('Ihmisen tarkastus')
+  await expect(page.locator('.output .usage-summary')).toContainText('333 tokenia')
+  await expect(page.locator('.output .usage-summary')).toContainText('0,0000512')
+  await expect(page.locator('#purpose')).toBeEnabled()
+})

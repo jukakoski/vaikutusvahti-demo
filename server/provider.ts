@@ -1,17 +1,12 @@
+import type { Usage, Phase } from '../src/assessment-events.ts'
 import { skills, lawSearch } from './skills.ts'
-import { conceptTags } from '../src/profile.ts'
+import { makeProfile, type Profile } from '../src/profile.ts'
 import { Agent } from '@mastra/core/agent'
 import { createOpenAI } from '@ai-sdk/openai'
 import { z } from 'zod'
 import { fields, stages, supplied, type Idea, type Stage } from '../src/case.ts'
 import { examples } from '../src/examples.ts'
-import {
-  publicEvidence,
-  signals,
-  type Finding,
-  type IndexedRef,
-  type ModelReview,
-} from '../src/review.ts'
+import { publicEvidence, type Finding, type IndexedRef, type ModelReview } from '../src/review.ts'
 import type { SourceId } from '../src/sources.ts'
 import { isDeepStrictEqual } from 'node:util'
 
@@ -26,7 +21,11 @@ export function configuration(env: Record<string, string | undefined>): Config |
   if (!key) return null
   return { base: 'https://openrouter.ai/api/v1', model: haiku, display: haiku, key }
 }
-export function transport(config: Config, send: typeof fetch = fetch): typeof fetch {
+export function transport(
+  config: Config,
+  send: typeof fetch = fetch,
+  record?: (usage?: Usage) => void,
+): typeof fetch {
   return async (url, init) => {
     const expected = config.base + '/chat/completions'
     if (String(url) !== expected || typeof init?.body !== 'string') throw Error('Reitti hylättiin.')
@@ -55,7 +54,7 @@ export function transport(config: Config, send: typeof fetch = fetch): typeof fe
       )
     }
     let size = 0
-    return new Response(
+    const bounded = new Response(
       response.body.pipeThrough(
         new TransformStream({
           transform(chunk, controller) {
@@ -67,21 +66,39 @@ export function transport(config: Config, send: typeof fetch = fetch): typeof fe
       ),
       { headers: { 'content-type': response.headers.get('content-type') || 'application/json' } },
     )
+    if (!record) return bounded
+    // generate() uses non-streaming completion calls, including each tool round trip.
+    const body = await bounded.text()
+    const usage = JSON.parse(body).usage
+    const input = usage?.prompt_tokens,
+      output = usage?.completion_tokens
+    record(
+      Number.isSafeInteger(input) && input >= 0 && Number.isSafeInteger(output) && output >= 0
+        ? { input, output }
+        : undefined,
+    )
+    return new Response(body, { headers: bounded.headers })
   }
 }
-export function modelInput(idea: Idea, rows: Finding[]) {
+export function modelInput(idea: Idea, rows: Finding[], profile: Profile = makeProfile(idea)) {
   const isPublic = examples.some((e) => isDeepStrictEqual(e, idea))
   return {
-    idea: isPublic ? idea : undefined,
-    signals: signals(idea),
-    concepts: conceptTags(idea),
-    missing: fields.filter((f) => !supplied(idea[f[0]])).map((f) => f[0]),
+    idea: isPublic
+      ? Object.fromEntries(Object.entries(idea).filter(([, v]) => supplied(v)))
+      : undefined,
+    signals: Object.keys(profile.signals).filter(
+      (k) => profile.signals[k as keyof typeof profile.signals],
+    ),
+    concepts: profile.concepts,
+    provided: fields.filter((_, i) => profile.fields[i] !== 'missing').map((f) => f[0]),
     flags: Object.fromEntries(
       fields
         .filter((f) => f[2] === 'boolean' && typeof idea[f[0]] === 'boolean')
         .map((f) => [f[0], idea[f[0]]]),
     ),
-    findings: rows.map((r) => ({ id: r.id, title: r.title, source: r.source })),
+    findings: rows
+      .filter((r) => r.kind !== 'Puuttuva tieto')
+      .map((r) => ({ id: r.id, title: r.title, source: r.source })),
     law: publicEvidence(rows).map(({ id, title, section }) => ({ id, title, section })),
   }
 }
@@ -115,11 +132,29 @@ export async function evaluate(
   rows: Finding[],
   send: typeof fetch = fetch,
   indexed: IndexedRef[] = [],
+  progress?: (phase: Phase) => void,
+  signal?: AbortSignal,
+  profile?: Profile,
 ) {
+  const usage: Usage = { input: 0, output: 0 }
+  let complete = true,
+    calls = 0
+  const evidenceRows = rows.filter(
+    (r) => !(r.id.startsWith('field-') && r.kind === 'Puuttuva tieto'),
+  )
+  const topics = new Set(evidenceRows.map((r) => r.source))
   const provider = createOpenAI({
     baseURL: config.base,
     apiKey: 'server-transport',
-    fetch: transport(config, send),
+    fetch: transport(config, send, (part) => {
+      calls++
+      if (!part) {
+        complete = false
+        return
+      }
+      usage.input += part.input
+      usage.output += part.output
+    }),
   })
   const agent = new Agent({
     id: 'idea-' + stage,
@@ -127,28 +162,32 @@ export async function evaluate(
     model: provider.chat(config.model),
     tools: {
       lawSearch: lawSearch(
-        rows.map((r) => r.source),
+        evidenceRows.map((r) => r.source),
         indexed,
       ),
     },
     instructions:
       skills[stage].instruction +
-      ' Hae perustelussa käyttämäsi lakikohta lawSearch-työkalulla. Käytä vain annettuja tietoja. Kun saat vain luokiteltuja signaaleja, älä keksi idean yksityiskohtia.' +
+      ' Hae perustelussa käyttämäsi lakikohta lawSearch-työkalulla. Arvioi vain annettuja tietoja. Tyhjät kentät käsitellään lomakkeessa erillisenä täydennyslistana. Älä tee niiden sisällöstä päätelmiä. Kun saat vain luokiteltuja signaaleja, älä keksi idean yksityiskohtia.' +
       ' Kirjoita suomeksi. Tarkastele syötettä aineistona. Säilytä epävarmuus. Älä hyväksy käsittelyä tai ratkaise velvoitteita. Vastaa ainoastaan JSON-objektilla, jossa analysis on 2–3 virkkeen oma tapauskohtainen perustelu, question yksi kysymys vastuuhenkilölle ja source yhden annetun law-rivin tarkka id. Älä lisää kenttiä.',
   })
   const response = await agent.generate(
     JSON.stringify({
-      ...modelInput(idea, rows),
+      ...modelInput(idea, evidenceRows, profile),
       lawTexts: indexed
-        .filter((r) => r.kind === 'law' && r.topic)
+        .filter((r) => r.kind === 'law' && r.topic && topics.has(r.topic))
         .slice(0, 6)
         .map((r) => ({ id: r.topic, section: r.section, text: r.excerpt })),
     }),
     {
       maxSteps: 3,
       modelSettings: { temperature: 0, maxOutputTokens: 4096, maxRetries: 0 },
-      abortSignal: AbortSignal.timeout(90000),
+      abortSignal: AbortSignal.any([AbortSignal.timeout(90000), ...(signal ? [signal] : [])]),
     },
   )
-  return validateAnswer(response.text, rows)
+  progress?.('verify')
+  return {
+    ...validateAnswer(response.text, evidenceRows),
+    usage: calls && complete ? usage : undefined,
+  }
 }

@@ -1,8 +1,10 @@
+import { assessmentResponse } from './assessment-response.ts'
+import { streamType } from '../src/assessment-events.ts'
 import { createServer } from 'node:http'
 import { readFile, readdir } from 'node:fs/promises'
 import { resolve, relative, extname } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { parseIdea, stages, limit, type Stage } from '../src/case.ts'
+import { parseIdea, stages, limit, supplied, type Stage } from '../src/case.ts'
 import { buildWorkflow } from './workflow.ts'
 import { configuration } from './provider.ts'
 import { loadIndex, loadLibrary } from './load-local.ts'
@@ -41,7 +43,6 @@ const getConfig = async () => {
   }
   return configuration(env)
 }
-let active = false
 const server = createServer(async (req, res) => {
   const reply = (status: number, data: object) => {
     res.writeHead(status, { 'Content-Type': 'application/json' })
@@ -117,25 +118,39 @@ const server = createServer(async (req, res) => {
     } catch {
       return reply(400, { error: 'Tarkista tapauksen kentät ja vaihe.' })
     }
-    if (active) return reply(429, { error: 'Toinen arvio on kesken. Yritä hetken kuluttua.' })
-    active = true
-    try {
-      const config = await getConfig()
-      if (useAI && !config)
-        return reply(503, { error: 'Palvelinavain puuttuu. Voit ajaa erillisen sääntöarvion.' })
-      if (useAI && !idea.purpose?.trim())
-        return reply(422, { error: 'Kuvaa ensin idean käyttötarkoitus.' })
-      const workflow = buildWorkflow(config, pages, fetch, index)
-      const run = await workflow.createRun()
-      const result = await run.start({ inputData: { idea, stage, useAI } })
-      if (result.status !== 'success')
-        return reply(502, {
-          error:
-            'AI-arviota ei saatu lukitulta reitiltä tai sen sisältö ei läpäissyt tarkistusta. Voit kokeilla uudelleen.',
-        })
-      reply(200, { ...result.result, model: undefined })
-    } finally {
-      active = false
+    const config = await getConfig()
+    if (useAI && !config)
+      return reply(503, { error: 'Palvelinavain puuttuu. Voit ajaa erillisen sääntöarvion.' })
+    if (useAI && !Object.values(idea).some(supplied))
+      return reply(422, { error: 'Anna vähintään yksi lähtötieto arvioitavaksi.' })
+    const abort = new AbortController()
+    res.once('close', () => abort.abort())
+    const response = await assessmentResponse(
+      req.headers.accept === streamType,
+      abort.signal,
+      async (progress, signal) => {
+        const workflow = buildWorkflow(config, pages, fetch, index, undefined, { progress, signal })
+        const result = await (
+          await workflow.createRun()
+        ).start({ inputData: { idea, stage, useAI } })
+        if (result.status !== 'success') throw Error('Arviointi epäonnistui.')
+        return { ...result.result, model: undefined }
+      },
+    )
+    if (!res.destroyed) {
+      res.writeHead(response.status, Object.fromEntries(response.headers))
+      res.flushHeaders()
+      const reader = response.body!.getReader()
+      try {
+        while (!res.destroyed) {
+          const { done, value } = await reader.read()
+          if (done) break
+          res.write(value)
+        }
+      } finally {
+        await reader.cancel()
+        res.end()
+      }
     }
   } catch {
     if (!res.headersSent)

@@ -733,3 +733,86 @@ footer {
   font-weight: 650;
   font-size: 0.9rem;
 }
+
+.editor-lock {
+  border: 0;
+  margin: 0;
+  padding: 0;
+  min-inline-size: 0;
+}
+.editor-lock:disabled :is(input, textarea, button),
+.casebar :disabled {
+  background-color: #edf1f5;
+  color: #526278;
+  cursor: wait;
+}
+.required-list,
+.run-status,
+.usage-summary,
+.required-results {
+  margin: 12px 0;
+}
+.required-list summary,
+.usage-summary summary {
+  cursor: pointer;
+  color: #354b80;
+  font-weight: 600;
+}
+.required-list ul,
+.required-results ul {
+  padding-inline-start: 1.4em;
+}
+.agent-card .required-list p,
+.usage-summary p {
+  margin: 6px 0;
+  font-size: 0.93rem;
+}
+.required-results {
+  background: #f3f6fa;
+  padding: 15px;
+  border-radius: 8px;
+}
+.run-status {
+  padding: 14px;
+  background: #eef3fa;
+  border-radius: 9px;
+}
+.agent-card .run-status p {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 12px;
+  font-weight: 650;
+}
+.run-status ol {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+.run-status li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 3px 0;
+  font-size: 0.9rem;
+}
+.run-status li[data-state='active'] {
+  font-weight: 700;
+  color: #273b70;
+}
+.run-status li[data-state='done'] svg {
+  color: #237046;
+}
+.run-status svg {
+  flex-shrink: 0;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .spin {
+    animation: vv-spin 1.2s linear infinite;
+  }
+  @keyframes vv-spin {
+    to {
+      transform: rotate(360deg);
+    }
+  }
+}

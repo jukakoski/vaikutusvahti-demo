@@ -124,3 +124,67 @@ test('RAG returns an actual law passage and fragment URL, only law excerpts ente
   assert.ok(JSON.stringify(output).includes('#art_22'))
   assert.ok(!JSON.stringify(output).includes('GUIDE-CANARY'))
 })
+
+test('AI usage includes both the tool request and final answer, and omits absent form values', async () => {
+  const idea = { human_review: false }
+  const rows = assess(idea, 'intake')
+  const input = modelInput(idea, rows)
+  assert.deepEqual(input.provided, ['human_review'])
+  assert.deepEqual(input.flags, { human_review: false })
+  assert.equal(
+    input.findings.some((r) => r.id === 'field-purpose'),
+    false,
+  )
+  const phases: string[] = []
+  let calls = 0
+  const flow = buildWorkflow(
+    config,
+    [],
+    async () => {
+      calls++
+      const message =
+        calls === 1
+          ? {
+              role: 'assistant',
+              content: null,
+              tool_calls: [
+                {
+                  id: 'lookup',
+                  type: 'function',
+                  function: { name: 'lawSearch', arguments: '{"id":"basis"}' },
+                },
+              ],
+            }
+          : {
+              role: 'assistant',
+              content: JSON.stringify({
+                source: 'basis',
+                analysis: 'Ilmoitettu ihmistarkistuksen puuttuminen on syytä selvittää.',
+                question: 'Miten ihmisen osallistuminen järjestetään?',
+              }),
+            }
+      return Response.json({
+        id: 'fixture',
+        model: haiku,
+        created: 1,
+        choices: [{ index: 0, message, finish_reason: calls === 1 ? 'tool_calls' : 'stop' }],
+        usage: {
+          prompt_tokens: calls * 100,
+          completion_tokens: calls * 11,
+          total_tokens: calls * 111,
+        },
+      })
+    },
+    undefined,
+    undefined,
+    { progress: (p) => phases.push(p) },
+  )
+  const result = await (
+    await flow.createRun()
+  ).start({ inputData: { idea, stage: 'intake', useAI: true } })
+  assert.equal(result.status, 'success')
+  if (result.status === 'success')
+    assert.deepEqual(result.result.ai?.usage, { input: 300, output: 33 })
+  assert.equal(calls, 2)
+  assert.deepEqual(phases, ['intake', 'sources', 'analysis', 'verify'])
+})

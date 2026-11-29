@@ -1,3 +1,4 @@
+import type { Usage } from './assessment-events.ts'
 import { fields, supplied, type Idea, type Key, type Stage } from './case.ts'
 import { sources, type SourceId } from './sources.ts'
 
@@ -22,7 +23,7 @@ export type IndexedRef = {
   excerpt: string
   topic?: SourceId
 }
-export type ModelReview = { analysis: string; question: string; source: SourceId }
+export type ModelReview = { analysis: string; question: string; source: SourceId; usage?: Usage }
 export type Result = {
   findings: Finding[]
   references: AttachmentRef[]
@@ -137,7 +138,6 @@ export function assess(idea: Idea, stage: Stage): Finding[] {
     for (const [key, label] of fields) {
       const value = idea[key],
         absent = !supplied(value)
-      if (key === 'open_questions' && Array.isArray(value) && value.length === 0) continue
       const uncertain = pending.test(Array.isArray(value) ? value.join(' ') : String(value ?? ''))
       if (absent || uncertain)
         add(
@@ -145,7 +145,7 @@ export function assess(idea: Idea, stage: Stage): Finding[] {
           absent ? 'Puuttuva tieto' : 'Tarkistettava',
           label,
           absent
-            ? 'Kenttään ei ole annettu sisällöllistä vastausta.'
+            ? 'Pakollinen lähtötieto puuttuu. Täydennä kenttä, jotta sen sisältö voidaan arvioida.'
             : 'Kentässä on keskeneräiseksi ilmoitettua tietoa.',
           key,
           key === 'retention' ? 'retention' : key === 'cross_border_transfer' ? 'transfer' : 'dpia',
@@ -164,16 +164,31 @@ export function assess(idea: Idea, stage: Stage): Finding[] {
         'Palvelun omistaja',
         'Sovi jokaiselle avoimelle kysymykselle vastuuhenkilö ja määräaika.',
       )
-    add(
-      'basis',
-      'Tarkistettava',
-      'Vahvista käsittelyn peruste ja tarpeellisuus',
-      'Lomake ei yksin osoita oikeusperustetta eikä sitä, että tavoite edellyttää kaikkia ilmoitettuja tietoja.',
-      'purpose',
-      'basis',
-      'Rekisterinpitäjä',
-      'Kirjaa käsittelyperuste ja kokeile, riittävätkö suppeammat tiedot.',
-    )
+    if (supplied(idea.purpose))
+      add(
+        'basis',
+        'Tarkistettava',
+        'Vahvista käsittelyn peruste ja tarpeellisuus',
+        'Lomake ei yksin osoita oikeusperustetta eikä sitä, että tavoite edellyttää kaikkia ilmoitettuja tietoja.',
+        'purpose',
+        'basis',
+        'Rekisterinpitäjä',
+        'Kirjaa käsittelyperuste ja kokeile, riittävätkö suppeammat tiedot.',
+      )
+    if (!supplied(idea.purpose) && !items.some((f) => f.kind !== 'Puuttuva tieto')) {
+      const given = fields.find(([key]) => supplied(idea[key]))
+      if (given)
+        add(
+          'context',
+          'Tarkistettava',
+          'Tarkenna annetun tiedon asiayhteys',
+          'Annetun vastauksen merkitys käsittelylle riippuu idean käyttötarkoituksesta.',
+          given[0],
+          'basis',
+          'Prosessivastaava',
+          'Kuvaa, mihin tehtävään ideaa käytettäisiin.',
+        )
+    }
     if (s.health)
       add(
         'care',
@@ -268,7 +283,7 @@ export function assess(idea: Idea, stage: Stage): Finding[] {
         'Työsuojelu',
         'Rajaa tunnetulkinta pois ja arvioi tunnisteeton vaihtoehto.',
       )
-    else
+    else if (supplied(idea.recipients) || supplied(idea.personal_data) || s.health)
       add(
         'disclosure',
         'Mahdollinen riski',
@@ -303,8 +318,7 @@ export function assess(idea: Idea, stage: Stage): Finding[] {
     )
   if (
     stage !== 'screen' &&
-    (!supplied(idea.cross_border_transfer) ||
-      pending.test(idea.cross_border_transfer ?? '') ||
+    (pending.test(idea.cross_border_transfer ?? '') ||
       /yhdysval|kolman|eta:n ulkopuolelle siir/i.test(idea.cross_border_transfer ?? ''))
   ) {
     if (!items.some((x) => x.id === 'field-cross_border_transfer'))

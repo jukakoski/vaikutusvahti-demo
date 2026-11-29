@@ -1,13 +1,17 @@
 import { makeProfile } from '../src/profile.ts'
 import type { Idea, Stage } from '../src/case.ts'
 import type { IndexedRef } from '../src/review.ts'
-export async function requestEvidence(idea: Idea, stage: Stage): Promise<IndexedRef[]> {
+export async function requestEvidence(
+  idea: Idea,
+  stage: Stage,
+  profile = makeProfile(idea),
+): Promise<IndexedRef[]> {
   const response = await fetch(
     new URL('/search', process.env.VV_RAG_URL || 'http://127.0.0.1:8080'),
     {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ profile: makeProfile(idea), stage }),
+      body: JSON.stringify({ profile, stage }),
       cache: 'no-store',
       redirect: 'error',
       signal: AbortSignal.timeout(5000),

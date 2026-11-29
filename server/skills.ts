@@ -7,7 +7,7 @@ export const skills: Record<Stage, { name: string; instruction: string }> = {
   intake: {
     name: 'Lähtötietojen tarkastus v1',
     instruction:
-      'Vertaa tarkoitusta, tietoryhmiä, käsittelyketjua ja valvontaa. Erota tyhjä kenttä, nimenomainen ei, ristiriita ja pelkkä suunnitelma. Valitse yksi olennainen puute tai ristiriita ja perustele, mitä sen selvittäminen muuttaisi tässä ideassa.',
+      'Vertaa tarkoitusta, tietoryhmiä, käsittelyketjua ja valvontaa. Erota tyhjä kenttä, nimenomainen ei, ristiriita ja pelkkä suunnitelma. Arvioi annettujen vastausten sisältöä, alustavuutta ja mahdollisia ristiriitoja. Perustele yksi havainto. Jos annetut tiedot eivät riitä sisältöhavaintoon, sano se ja kysy idean tarkentamisesta.',
   },
   screen: {
     name: 'DPIA-kynnyksen seulonta v1',

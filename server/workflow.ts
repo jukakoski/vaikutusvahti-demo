@@ -1,3 +1,5 @@
+import type { Profile } from '../src/profile.ts'
+import type { Phase } from '../src/assessment-events.ts'
 import { createStep, createWorkflow } from '@mastra/core/workflows'
 import { z } from 'zod'
 import { assess, type Result, type Finding, type AttachmentRef } from '../src/review.ts'
@@ -24,13 +26,21 @@ export function buildWorkflow(
   send: typeof fetch = fetch,
   index: Index = emptyIndex,
   externalSearch?: (idea: Idea, stage: Stage) => Promise<IndexedRef[]>,
+  {
+    progress,
+    signal,
+    profile,
+  }: { progress?: (phase: Phase) => void; signal?: AbortSignal; profile?: Profile } = {},
 ) {
   const search = createStep({
     id: 'evidence',
     inputSchema: requestSchema,
     outputSchema: evidenceSchema,
     execute: async ({ inputData }) => {
+      signal?.throwIfAborted()
+      progress?.('intake')
       const findings = assess(inputData.idea, inputData.stage)
+      progress?.('sources')
       return {
         ...inputData,
         findings,
@@ -57,7 +67,19 @@ export function buildWorkflow(
       }
       if (!data.useAI) return result
       if (!config) throw Error('Malliasetukset puuttuvat.')
-      const ai = await evaluate(config, data.stage, data.idea, data.findings, send, data.indexed)
+      signal?.throwIfAborted()
+      progress?.('analysis')
+      const ai = await evaluate(
+        config,
+        data.stage,
+        data.idea,
+        data.findings,
+        send,
+        data.indexed,
+        progress,
+        signal,
+        profile,
+      )
       return { ...result, ai, mode: 'AI-avustajan arvio', model: config.display }
     },
   })

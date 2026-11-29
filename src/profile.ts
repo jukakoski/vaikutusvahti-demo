@@ -42,6 +42,7 @@ export function makeProfile(idea: Idea) {
     concepts: conceptTags(idea),
   }
 }
+export type Profile = ReturnType<typeof makeProfile>
 export function fromProfile(input: unknown): Idea {
   if (!input || typeof input !== 'object' || Array.isArray(input))
     throw Error('Virheellinen profiili.')
