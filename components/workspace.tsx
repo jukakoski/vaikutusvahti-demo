@@ -66,9 +66,9 @@ export default function Workspace() {
     [stage, setStage] = useState<Stage>('intake'),
     [selection, select] = useState('0')
   const [mobileView, setMobileView] = useState<MobilePane>('form')
-  function changeStage(next: Stage) {
+  function changeStage(next: Stage, view: MobilePane = next === 'intake' ? 'form' : 'results') {
     setStage(next)
-    setMobileView(next === 'intake' ? 'form' : 'results')
+    setMobileView(view)
   }
   const [rev, setRev] = useState(0),
     version = useRef(0),
@@ -272,7 +272,7 @@ export default function Workspace() {
               </p>
             </div>
             <div className="intro-actions">
-              <WorkspaceTour />
+              <WorkspaceTour stage={stage} view={mobileView} onNavigate={changeStage} />
               <button
                 className="secondary print"
                 disabled={!printable}
@@ -342,7 +342,7 @@ export default function Workspace() {
                     busy !== s && !failed[s] && r?.rev === rev ? stageNotice(s, r.result) : null,
                   checked = notice && !notice.warning && state === 'AI-arvio tarkistettu'
                 return (
-                  <TabsTrigger value={s} key={s}>
+                  <TabsTrigger value={s} key={s} data-tour-stage={s}>
                     <Icon size={20} />
                     <span>
                       <b>

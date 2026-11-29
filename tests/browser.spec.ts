@@ -172,8 +172,9 @@ test('Pikaopastus aktivoituu vasta kun sivu voi vastata painallukseen', async ({
   await expect(page.locator('.workspace-guide')).toContainText('Valitse tapaus')
 })
 for (const mobile of [false, true]) {
-  test('Pikaopastus näyttää neljä kohdetta ja säilyttää tapauksen ' + (mobile ? 'puhelimessa' : 'työpöydällä'), async ({ page }) => {
+  test('Pikaopastus avaa kaikki arviointivaiheet ' + (mobile ? 'puhelimessa' : 'työpöydällä'), async ({ page }) => {
     if (mobile) await page.setViewportSize({ width: 390, height: 844 })
+    await page.emulateMedia({ reducedMotion: 'reduce' })
     const assessments: string[] = []
     page.on('request', (req) => {
       if (req.url().endsWith('/api/assess')) assessments.push(req.method())
@@ -181,41 +182,71 @@ for (const mobile of [false, true]) {
     await page.goto('/')
     await page.locator('#service_name').fill('Opastuksen testitapaus')
     await tab(page, 1).click()
+    const formTab = page.getByRole('tab', { name: 'Lomake' })
+    const resultsTab = page.getByRole('tab', { name: 'Tulokset' })
+    if (mobile) await formTab.click()
     const start = page.getByRole('button', { name: 'Pikaopastus' })
     const guide = page.locator('.workspace-guide')
-    await expect(guide).toHaveCount(0)
+    const next = guide.getByRole('button', { name: 'Seuraava' })
+    const previous = guide.getByRole('button', { name: 'Takaisin' })
+    async function expectStage(stage: Stage) {
+      await expect(page.locator(`[data-tour-stage="${stage}"]`)).toHaveAttribute('aria-selected', 'true')
+      await expect(page.locator(`.workspace-tab[data-stage="${stage}"]`)).toBeVisible()
+      if (mobile) {
+        await expect(stage === 'intake' ? formTab : resultsTab).toHaveAttribute('aria-selected', 'true')
+      }
+    }
+
     await start.click()
-    const targets = [
-      '.casebar',
-      mobile ? '[data-tour="form-tab"]' : '.form-pane .pane-title',
-      mobile ? '.assistant-toggle' : '.assistant-pane .primary',
-      mobile ? '[data-tour="results-tab"]' : '.result-pane .pane-title',
-    ]
-    for (const [i, target] of targets.entries()) {
-      await expect(guide).toContainText(`${i + 1} / 4`)
+    const steps = [
+      ['intake', 'Valitse tapaus', '.casebar'],
+      ['intake', 'Täytä lähtötiedot', mobile ? '[data-tour="form-tab"]' : '.form-pane .pane-title'],
+      ['intake', 'Arvioi lähtötiedot', mobile ? '.assistant-toggle' : '.assistant-pane .primary'],
+      ['screen', 'Seulo DPIA-tarve', '[data-tour-stage="screen"]'],
+      ['risk', 'Luonnostele suojatoimet', '[data-tour-stage="risk"]'],
+      ['risk', 'Tarkista tulos', mobile ? '[data-tour="results-tab"]' : '.result-pane .pane-title'],
+    ] as const
+    for (const [i, [stage, title, target]] of steps.entries()) {
+      await expectStage(stage)
+      await expect(guide).toContainText(`${i + 1} / ${steps.length}`)
+      await expect(guide).toContainText(title)
       await expect(page.locator(target + '.driver-active-element')).toBeInViewport()
       await expect(guide).toBeInViewport({ ratio: 0.98 })
-      if (i === 1) {
-        await guide.getByRole('button', { name: 'Takaisin' }).click()
-        await expect(guide).toContainText('Valitse tapaus')
-        await guide.getByRole('button', { name: 'Seuraava' }).click()
+      if (i === 4) {
+        await previous.click()
+        await expectStage('screen')
+        await previous.click()
+        await expectStage('intake')
+        await next.click()
+        await next.click()
+        await expectStage('risk')
       }
-      await guide.getByRole('button', { name: i === 3 ? 'Valmis' : 'Seuraava' }).click()
+      if (i === steps.length - 1) await guide.getByRole('button', { name: 'Valmis' }).click()
+      else await next.click()
     }
     await expect(guide).toHaveCount(0)
     await expect(start).toBeFocused()
     await expect(tab(page, 1)).toHaveAttribute('aria-selected', 'true')
-    if (mobile) {
-      await expect(page.getByRole('tab', { name: 'Tulokset' })).toHaveAttribute('aria-selected', 'true')
-      await page.getByRole('tab', { name: 'Lomake' }).click()
-    }
+    if (mobile) await expect(formTab).toHaveAttribute('aria-selected', 'true')
     await expect(page.locator('#service_name')).toHaveValue('Opastuksen testitapaus')
+
+    await tab(page, 2).click()
     await start.focus()
     await page.keyboard.press('Enter')
-    await expect(guide.getByRole('button', { name: 'Sulje opastus' })).toBeVisible()
+    await expectStage('intake')
+    for (const title of ['Täytä lähtötiedot', 'Arvioi lähtötiedot', 'Seulo DPIA-tarve']) {
+      // Driver enables arrow navigation after positioning the current highlight.
+      await page.evaluate(() => new Promise<void>((done) => {
+        requestAnimationFrame(() => requestAnimationFrame(() => done()))
+      }))
+      await page.keyboard.press('ArrowRight')
+      await expect(guide).toContainText(title)
+    }
+    await expectStage('screen')
     await page.keyboard.press('Escape')
     await expect(start).toBeFocused()
     await expect(guide).toHaveCount(0)
+    await expectStage('risk')
     expect(assessments).toEqual([])
   })
 }
