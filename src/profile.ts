@@ -1,7 +1,29 @@
 // Only the finite values produced here may cross the hosted application's boundary.
 import { fields, supplied, type Idea } from './case.ts'
 import { examples } from './examples.ts'
-import { signals } from './review.ts'
+export function signals(idea: Idea) {
+  const context = [
+    idea.purpose,
+    idea.service_name,
+    ...(idea.data_subjects ?? []),
+    ...(idea.personal_data ?? []),
+    ...(idea.data_sources ?? []),
+  ]
+    .join(' ')
+    .toLocaleLowerCase('fi')
+  return {
+    workplace: /työpaik|työntekij|työpist|oppilai|oppilaa/.test(context),
+    emotion:
+      /tunnetil|tuntei|tunneanal|tunnetul/.test(context) &&
+      /biometri|kasvo|kamera|äänensävy/.test(context),
+    publicDecision: /kunna|viranomai|virkailij|viranhaltij/.test(context),
+    health: /potila|potilastie|kotihoito|kotihoido|terveystie|hoitokertom/.test(context),
+    healthData: (idea.personal_data ?? []).some(
+      (text) => !/\bei\b/i.test(text) && /diagnoos|terveystie|lääkitys|hoitokertom/i.test(text),
+    ),
+    impact: /hylk|hylät|etuus|avustus|irtisano|lainahakemu|päätöksen|päättää asian/i.test(context),
+  }
+}
 const concepts = {
   summary: ['Tiivistelmän luonnostelu', /tiivist|yhteenve|luonnost|kirjaami/i],
   schedule: ['Vuorojen tai varausten ehdottaminen', /vuoro|varau|aikataulu|paikkavaihto/i],
@@ -16,13 +38,40 @@ const concepts = {
   voice: ['Ääni tai sanelu', /sanel|äänit|ääni/i],
   access: ['Tietojen näkyvyys', /käyttöoike|näkyvyy|salassap|pääsy/i],
 } as const
-export type Concept = keyof typeof concepts
+export type Concept =
+  keyof typeof concepts | 'largeScope' | 'publicMonitoring' | 'qualifiedRisk' | 'significantEffect'
+const additionalConcepts = ['largeScope', 'publicMonitoring', 'qualifiedRisk', 'significantEffect']
 export function conceptTags(idea: Idea): Concept[] {
   const text = Object.values(idea)
     .flat()
     .filter((v) => typeof v === 'string')
     .join(' ')
-  return (Object.keys(concepts) as Concept[]).filter((key) => concepts[key][1].test(text))
+  const tags: Concept[] = (Object.keys(concepts) as (keyof typeof concepts)[]).filter((key) =>
+    concepts[key][1].test(text),
+  )
+  const scope = idea.scale ?? ''
+  if (/laajamittai/i.test(scope) && !/\bei\b|rajattu|selvitetään|avoinna|\?/i.test(scope))
+    tags.push('largeScope')
+  const purpose = idea.purpose ?? ''
+  if (
+    /oikeusvaikut|merkittävä.{0,18}vaikut|avustu|etuus|luotto|lainahakemu|irtisano|rekrytoi|hoitoon pääs/i.test(
+      purpose,
+    )
+  )
+    tags.push('significantEffect')
+  if (
+    /yleisölle avo|julkis(?:en|ta|ella) (?:til|alu)/i.test(purpose) &&
+    /järjestelmälli|systemaatti/i.test(purpose) &&
+    /valvo|seura/i.test(purpose) &&
+    !/\bei\b|\?/i.test(purpose)
+  )
+    tags.push('publicMonitoring')
+  if (
+    /\bei\b|\beikä\b|\bilman\b.{0,30}(?:kamera|tunne|seuran)|\?/i.test(purpose) &&
+    /tunnetil|tuntei|kamera|hylk|seuran/i.test(purpose)
+  )
+    tags.push('qualifiedRisk')
+  return tags
 }
 export function makeProfile(idea: Idea) {
   const sample = examples.findIndex((e) =>
@@ -65,8 +114,11 @@ export function fromProfile(input: unknown): Idea {
     throw Error('Virheelliset signaalit.')
   if (
     !Array.isArray(p.concepts) ||
-    p.concepts.length > Object.keys(concepts).length ||
-    p.concepts.some((k) => typeof k !== 'string' || !Object.hasOwn(concepts, k))
+    p.concepts.length > Object.keys(concepts).length + additionalConcepts.length ||
+    p.concepts.some(
+      (k) =>
+        typeof k !== 'string' || (!Object.hasOwn(concepts, k) && !additionalConcepts.includes(k)),
+    )
   )
     throw Error('Virheellinen aiheluokka.')
   const idea: Idea = {}
@@ -83,7 +135,9 @@ export function fromProfile(input: unknown): Idea {
     }
   }
   if (p.sample >= 0) return examples[p.sample]
-  const labels: string[] = p.concepts.map((k) => concepts[k][0])
+  const labels: string[] = p.concepts
+    .filter((k): k is keyof typeof concepts => Object.hasOwn(concepts, k))
+    .map((k) => concepts[k][0])
   if (p.signals.emotion) labels.push('Kasvoista pääteltävä tunnetila')
   if (p.signals.workplace) labels.push('Työpaikka tai oppilaitos')
   if (p.signals.publicDecision) labels.push('Viranomainen')

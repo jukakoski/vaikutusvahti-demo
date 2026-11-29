@@ -12,7 +12,7 @@ export const skills: Record<Stage, { name: string; instruction: string }> = {
   screen: {
     name: 'DPIA-kynnyksen seulonta v1',
     instruction:
-      'Arvioi rekisteröityjen asemaa, tietojen luonnetta, laajuutta, tarkoitusta ja päätösten vaikutusta yhdessä. Punnitse korkean riskin puolesta ja sitä vastaan puhuvaa näyttöä. Kerro mitä lisätietoa rekisterinpitäjä tarvitsee ennen perusteltua ratkaisua.',
+      'Arvioi rekisteröityjen asemaa, tietojen luonnetta, laajuutta, tarkoitusta ja päätösten vaikutusta yhdessä. Selitä annetun screening-tuloksen perusteet ja epävarmuus. Pidä GDPR:n korkean riskin kynnys ja tekoälysäädöksen käyttökielto erillään. Kasvokuvasta ei yksin seuraa tunnistamiseen käytettävien erityisten biometristen tietojen käsittelyä. Älä päättele tekoälysäädöksen suuririskisen järjestelmän luokkaa. Kerro mitä lisätietoa rekisterinpitäjä tarvitsee ennen perusteltua ratkaisua.',
   },
   risk: {
     name: 'Henkilöriskin ja suojatoimen luonnostelu v1',

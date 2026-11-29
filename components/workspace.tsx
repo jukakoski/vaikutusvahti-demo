@@ -28,11 +28,20 @@ import {
 import { examples } from '../src/examples'
 import { localResult, warnings, type Result } from '../src/review'
 import { Tabs, TabsList, TabsTrigger, TabsContent } from './ui/tabs'
+import { stageNotice } from '../src/stage-notice'
 import { makeProfile } from '../src/profile'
 import { readAssessment, streamType, type Progress } from '../src/assessment-events'
 import { RunStatus } from './run-status'
 import Editor from './editor'
-import { Results, PrintSummary, Source, order, type Run, type Runs } from './assessment'
+import {
+  Results,
+  ScreeningCard,
+  PrintSummary,
+  Source,
+  order,
+  type Run,
+  type Runs,
+} from './assessment'
 
 const pages = process.env.NEXT_PUBLIC_EDITION === 'pages'
 const hosted = process.env.NEXT_PUBLIC_EDITION === 'hosted'
@@ -60,6 +69,7 @@ export default function Workspace() {
   const [runs, setRuns] = useState<Runs>({}),
     [busy, setBusy] = useState<Stage | null>(null),
     busyRef = useRef(false)
+  const [failed, setFailed] = useState<Partial<Record<Stage, boolean>>>({})
   const [progress, setProgress] = useState<Progress | null>(null)
   const [notice, setNotice] = useState(''),
     [errors, setErrors] = useState<Partial<Record<Stage, string>>>({})
@@ -77,6 +87,7 @@ export default function Workspace() {
     setRev(version.current)
     setNotice('')
     setErrors({})
+    setFailed({})
     setReasons({})
   }
   function replace(value: Idea, key: string) {
@@ -135,6 +146,7 @@ export default function Workspace() {
     busyRef.current = true
     setProgress(useAI ? 'sending' : null)
     setBusy(s)
+    setFailed((old) => ({ ...old, [s]: false }))
     setErrors((old) => ({ ...old, [s]: '' }))
     setNotice('')
     try {
@@ -162,12 +174,18 @@ export default function Workspace() {
         setRuns((old) => ({ ...old, [s]: { rev: current, result } }))
         setReasons((old) => ({ ...old, [s]: '' }))
         requestAnimationFrame(() =>
-          document.querySelector<HTMLElement>('[data-state="active"] .output')?.focus(),
+          document
+            .querySelector<HTMLElement>(
+              '[role=tabpanel][data-state="active"] :is(.screening-outcome,.output)',
+            )
+            ?.focus(),
         )
       }
     } catch (e) {
-      if (current === version.current)
+      if (current === version.current) {
+        setFailed((old) => ({ ...old, [s]: true }))
         setErrors((old) => ({ ...old, [s]: e instanceof Error ? e.message : 'Yhteys katkesi.' }))
+      }
     } finally {
       setProgress(null)
       busyRef.current = false
@@ -289,7 +307,9 @@ export default function Workspace() {
                 const r = runs[s],
                   state = status(r, rev),
                   Icon = icons[s],
-                  checked = busy !== s && state === 'AI-arvio tarkistettu'
+                  notice =
+                    busy !== s && !failed[s] && r?.rev === rev ? stageNotice(s, r.result) : null,
+                  checked = notice && !notice.warning && state === 'AI-arvio tarkistettu'
                 return (
                   <TabsTrigger value={s} key={s}>
                     <Icon size={20} />
@@ -298,9 +318,31 @@ export default function Workspace() {
                         {i + 1}. {stages[s].title}
                       </b>
                       <small className={checked ? 'checked' : ''}>
-                        {checked ? <Check size={14} /> : <i />}
-                        {busy === s ? 'Arvio käynnissä' : state}
+                        {busy === s ? (
+                          <RefreshCw size={14} aria-hidden="true" />
+                        ) : failed[s] ? (
+                          <AlertTriangle size={14} aria-hidden="true" />
+                        ) : (
+                          <i />
+                        )}
+                        {busy === s
+                          ? 'Arvio käynnissä'
+                          : failed[s]
+                            ? 'Viimeisin arvio epäonnistui'
+                            : state}
                       </small>
+                      {notice && (
+                        <small
+                          className={'tab-notice ' + (notice.warning ? 'needs-attention' : 'clear')}
+                        >
+                          {notice.warning ? (
+                            <AlertTriangle size={15} aria-hidden="true" />
+                          ) : (
+                            <Check size={15} aria-hidden="true" />
+                          )}
+                          {notice.label}
+                        </small>
+                      )}
                     </span>
                   </TabsTrigger>
                 )
@@ -320,6 +362,14 @@ export default function Workspace() {
                       <p>{descriptions[s]}</p>
                     </div>
                   </div>
+                  {s === 'screen' && !stale && r?.result.screening && (
+                    <ScreeningCard outcome={r.result.screening} />
+                  )}
+                  {s === 'screen' && !r && (
+                    <p className="meta">
+                      Seulonta on tekemättä. Saat alustavan tuloksen valitsemalla Seulo DPIA-tarve.
+                    </p>
+                  )}
                   {blockers.length > 0 && (
                     <aside className="blockers">
                       <AlertTriangle size={21} />

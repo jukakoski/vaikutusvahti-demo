@@ -1,3 +1,6 @@
+import { makeProfile, signals, type Profile } from './profile.ts'
+export { signals } from './profile.ts'
+import { screenProfile, screeningTitles, type Screening } from './screening.ts'
 import type { Usage } from './assessment-events.ts'
 import { fields, supplied, type Idea, type Key, type Stage } from './case.ts'
 import { sources, type SourceId } from './sources.ts'
@@ -31,6 +34,7 @@ export type Result = {
   library: string
   mode: string
   ai?: ModelReview
+  screening?: Screening
   model?: string
 }
 const pending = /selvitetään|ei tiedossa|avoinna|ei määritelty|täsmentyy|ei päätetty/i
@@ -45,29 +49,6 @@ function row(
   task: string,
 ): Finding {
   return { id, kind, title, detail, field, source, role, task }
-}
-export function signals(idea: Idea) {
-  const context = [
-    idea.purpose,
-    idea.service_name,
-    ...(idea.data_subjects ?? []),
-    ...(idea.personal_data ?? []),
-    ...(idea.data_sources ?? []),
-  ]
-    .join(' ')
-    .toLocaleLowerCase('fi')
-  return {
-    workplace: /työpaik|työntekij|työpist|oppilai|oppilaa/.test(context),
-    emotion:
-      /tunnetil|tuntei|tunneanal|tunnetul/.test(context) &&
-      /biometri|kasvo|kamera|äänensävy/.test(context),
-    publicDecision: /kunna|viranomai|virkailij|viranhaltij/.test(context),
-    health: /potila|potilastie|kotihoito|kotihoido|terveystie|hoitokertom/.test(context),
-    healthData: (idea.personal_data ?? []).some(
-      (text) => !/\bei\b/i.test(text) && /diagnoos|terveystie|lääkitys|hoitokertom/i.test(text),
-    ),
-    impact: /hylk|hylät|etuus|avustus|irtisano|lainahakemu|päätöksen|päättää asian/i.test(context),
-  }
 }
 export function warnings(idea: Idea): Finding[] {
   const s = signals(idea),
@@ -130,7 +111,7 @@ export function warnings(idea: Idea): Finding[] {
     )
   return items
 }
-export function assess(idea: Idea, stage: Stage): Finding[] {
+export function assess(idea: Idea, stage: Stage, profile?: Profile): Finding[] {
   const s = signals(idea),
     items = warnings(idea)
   const add = (...args: Parameters<typeof row>) => items.push(row(...args))
@@ -202,40 +183,20 @@ export function assess(idea: Idea, stage: Stage): Finding[] {
       )
   }
   if (stage === 'screen') {
-    const drivers = [
-      idea.special_categories === true ? 'erityiset henkilötietoryhmät' : '',
-      idea.vulnerable_data_subjects === true ? 'haavoittuvat rekisteröidyt' : '',
-      idea.automated_decision_making === true ? 'automaatio yksilöpäätöksissä' : '',
-    ].filter(Boolean)
-    const unknown = (
-      [
-        'special_categories',
-        'vulnerable_data_subjects',
-        'automated_decision_making',
-        'scale',
-        'purpose',
-        'personal_data',
-      ] as Key[]
-    ).filter((k) => !supplied(idea[k]))
+    const verdict = screenProfile(profile ?? makeProfile(idea))
     add(
       'threshold',
-      drivers.length ? 'Mahdollinen riski' : unknown.length ? 'Puuttuva tieto' : 'Tarkistettava',
-      drivers.length
-        ? 'Korkean riskin kynnys on arvioitava'
-        : unknown.length
-          ? 'Seulonnan lähtötiedot ovat puutteelliset'
-          : 'Perustele seulonta kuvatulla laajuudella',
-      drivers.length
-        ? 'Arviointia puoltavat ' +
-            drivers.join(', ') +
-            '. Tarkista laajuus, yhteisvaikutus ja 35(3) artiklan tilanteet.'
-        : unknown.length
-          ? 'Arviointikynnyksen perusteleminen edellyttää lisää tietoa.'
-          : 'Ilmoitetuista valinnoista ei noussut näitä riskitekijöitä. Vertaa todellista laajuutta, seurantaa ja henkilölle aiheutuvaa haittaa ennen ratkaisua.',
+      verdict.level === 'strong'
+        ? 'Mahdollinen riski'
+        : verdict.level === 'insufficient'
+          ? 'Puuttuva tieto'
+          : 'Tarkistettava',
+      screeningTitles[verdict.level],
+      verdict.reasons.join(' '),
       'scale',
       'dpia',
       'Rekisterinpitäjä',
-      'Kirjaa perusteltu ratkaisu DPIA:n tarpeesta ja pyydä tietosuojavastaavan neuvo.',
+      verdict.next,
     )
     if (s.publicDecision && idea.automated_decision_making)
       add(
@@ -338,6 +299,7 @@ export function assess(idea: Idea, stage: Stage): Finding[] {
 export function localResult(idea: Idea, stage: Stage): Result {
   return {
     findings: assess(idea, stage),
+    screening: stage === 'screen' ? screenProfile(makeProfile(idea)) : undefined,
     references: [],
     library: 'Julkinen lakikokoelma',
     mode: 'Sääntöpohjainen luonnos',

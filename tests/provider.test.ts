@@ -188,3 +188,40 @@ test('AI usage includes both the tool request and final answer, and omits absent
   assert.equal(calls, 2)
   assert.deepEqual(phases, ['intake', 'sources', 'analysis', 'verify'])
 })
+
+test('Incomplete output gets one same-route completion attempt and includes both token reports', async () => {
+  let calls = 0
+  const flow = buildWorkflow(config, [], async (_, init) => {
+    calls++
+    const payload = JSON.parse(String(init?.body))
+    assert.equal(payload.model, haiku)
+    if (calls === 2) assert.equal(payload.tool_choice, 'none')
+    const content =
+      calls === 1
+        ? '{"analysis":'
+        : JSON.stringify({
+            source: 'dpia',
+            analysis: 'Käsittelyn laajuus on tarkistettava ennen jatkoa.',
+            question: 'Millä perusteella laajuus todetaan?',
+          })
+    return Response.json({
+      id: 'fixture',
+      model: haiku,
+      created: 1,
+      choices: [
+        {
+          index: 0,
+          message: { role: 'assistant', content },
+          finish_reason: calls === 1 ? 'length' : 'stop',
+        },
+      ],
+      usage: { prompt_tokens: 120, completion_tokens: 32, total_tokens: 152 },
+    })
+  })
+  const run = await (
+    await flow.createRun()
+  ).start({ inputData: { idea: examples[0], stage: 'screen', useAI: true } })
+  assert.equal(run.status, 'success')
+  if (run.status === 'success') assert.deepEqual(run.result.ai?.usage, { input: 240, output: 64 })
+  assert.equal(calls, 2)
+})

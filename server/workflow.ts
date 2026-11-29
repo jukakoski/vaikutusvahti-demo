@@ -1,4 +1,5 @@
-import type { Profile } from '../src/profile.ts'
+import { screenProfile } from '../src/screening.ts'
+import { makeProfile, type Profile } from '../src/profile.ts'
 import type { Phase } from '../src/assessment-events.ts'
 import { createStep, createWorkflow } from '@mastra/core/workflows'
 import { z } from 'zod'
@@ -39,7 +40,7 @@ export function buildWorkflow(
     execute: async ({ inputData }) => {
       signal?.throwIfAborted()
       progress?.('intake')
-      const findings = assess(inputData.idea, inputData.stage)
+      const findings = assess(inputData.idea, inputData.stage, profile)
       progress?.('sources')
       return {
         ...inputData,
@@ -58,6 +59,8 @@ export function buildWorkflow(
     execute: async ({ inputData: data }) => {
       const result: Result = {
         findings: data.findings,
+        screening:
+          data.stage === 'screen' ? screenProfile(profile ?? makeProfile(data.idea)) : undefined,
         references: data.references,
         indexed: data.indexed,
         library: pages.length

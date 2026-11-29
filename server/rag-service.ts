@@ -56,7 +56,7 @@ const server = createServer(async (req, res) => {
       return reply(400, { error: 'Tuntematon hakuvaihe.' })
     const idea = fromProfile(query.profile),
       stage = query.stage as Stage
-    const hits = searchIndex(index, idea, stage, assess(idea, stage))
+    const hits = searchIndex(index, idea, stage, assess(idea, stage, query.profile))
     reply(
       200,
       hits.map((h) => (h.kind === 'guidance' ? { ...h, excerpt: '' } : h)),

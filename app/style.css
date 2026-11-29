@@ -816,3 +816,53 @@ footer {
     }
   }
 }
+
+.screening-outcome {
+  margin: 0 0 18px;
+  border: 1px solid #b4c6df;
+  border-inline-start: 5px solid #3b5489;
+  border-radius: 10px;
+  padding: 18px 22px;
+  background: #f0f5fb;
+}
+.screening-outcome.strong {
+  border-color: #d1b79b;
+  border-inline-start-color: #975300;
+  background: #fff7ed;
+}
+.screening-outcome.insufficient {
+  border-inline-start-style: dashed;
+}
+.screening-outcome h3 {
+  font-size: clamp(1.2rem, 2.1vw, 1.65rem);
+  margin: 5px 0 10px;
+}
+.screening-outcome p {
+  margin: 7px 0;
+}
+.screening-outcome .citation {
+  margin: 10px 0 0;
+}
+@media print {
+  .screening-outcome {
+    break-inside: avoid;
+    padding: 7pt;
+    margin-bottom: 8pt;
+  }
+}
+
+[data-slot='tabs-trigger'] .tab-notice {
+  margin-top: 4px;
+  font-weight: 650;
+  align-items: flex-start;
+}
+.tab-notice svg {
+  flex: 0 0 15px;
+  margin-top: 0.1em;
+}
+[data-slot='tabs-trigger'] .needs-attention {
+  color: #844700;
+}
+[data-slot='tabs-trigger'] .clear {
+  color: #206747;
+}

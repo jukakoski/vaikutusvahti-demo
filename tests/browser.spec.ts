@@ -254,3 +254,37 @@ test('Keskeneräinen lomake lukitaan ajon ajaksi ja vapautetaan virheestä sekä
   await expect(page.locator('.output .usage-summary')).toContainText('0,0000512')
   await expect(page.locator('#purpose')).toBeEnabled()
 })
+
+test('DPIA-tulos näkyy ennen havaintoja ja vain nykyisen tarkistetun version tulosteessa', async ({
+  page,
+}) => {
+  await page.goto('/')
+  await page.locator('#sample').selectOption('1')
+  await tab(page, 1).click()
+  await rules(page)
+  const outcome = page.getByRole('region', { name: 'DPIA-seulonnan tulos' })
+  await expect(outcome.getByRole('heading')).toHaveText('Selvät viitteet DPIA:n tarpeesta')
+  await expect(tab(page,1).locator('.needs-attention')).toContainText('Lakivaroitus')
+  await expect(outcome.getByRole('link', { name: /GDPR/ })).toHaveAttribute('href', /#art_35$/)
+  await expect(page.locator('.blockers')).toContainText('tunteiden päättelyn kielto')
+  await page
+    .getByLabel('Perustelu ja jatkotoimi')
+    .fill('Koetarkistus. Juristi selvittää käyttötarkoituksen ensin.')
+  await page.getByRole('button', { name: 'Kirjaa tarkistus' }).click()
+  await expect(page.locator('.print-only')).toContainText('Selvät viitteet DPIA:n tarpeesta')
+  await expect(tab(page,1).locator('.needs-attention')).toBeVisible()
+  await tab(page, 0).click()
+  await page.locator('#purpose').fill('Uusi kuvaus')
+  await tab(page, 1).click()
+  await expect(outcome).toHaveCount(0)
+  await expect(tab(page,1).locator('.tab-notice')).toHaveCount(0)
+  await expect(page.locator('.print-only')).not.toContainText('Selvät viitteet DPIA:n tarpeesta')
+  page.once('dialog', (d) => d.accept())
+  await page.getByRole('button', { name: 'Uusi tapaus' }).click()
+  await page.locator('#service_name').fill('Kokeilu')
+  await tab(page, 1).click()
+  await rules(page)
+  await expect(outcome.getByRole('heading')).toHaveText(
+    'DPIA-tarvetta ei vielä voi arvioida luotettavasti',
+  )
+})

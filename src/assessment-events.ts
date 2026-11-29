@@ -24,7 +24,8 @@ export async function readAssessment(
   }
   const reader = response.body?.pipeThrough(new TextDecoderStream()).getReader()
   if (!reader) throw Error('Arvioinnin yhteys katkesi.')
-  let pending = ''
+  let pending = '',
+    receivedResult = false
   try {
     for (;;) {
       const { value, done } = await reader.read()
@@ -38,11 +39,15 @@ export async function readAssessment(
         if (!line) continue
         const event: AssessmentEvent = JSON.parse(line)
         if (event.type === 'error') throw Error(event.error)
-        if (event.type === 'result') return event.result
+        if (event.type === 'result') {
+          receivedResult = true
+          return event.result
+        }
         if (event.type === 'progress') onProgress(event.phase)
       }
     }
   } finally {
-    await reader.cancel().catch(() => {})
+    if (!receivedResult) await reader.cancel().catch(() => {})
+    reader.releaseLock()
   }
 }

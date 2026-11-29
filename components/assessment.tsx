@@ -1,3 +1,4 @@
+import { screeningTitles, type Screening } from '../src/screening'
 import { UsageSummary } from './run-status'
 import { sources } from '../src/sources'
 import { fields, supplied, stages, type Idea, type Stage } from '../src/case'
@@ -12,6 +13,39 @@ export function Source({ id }: { id: keyof typeof sources }) {
     <a href={s.url} target="_blank" rel="noreferrer">
       {s.title} · {s.section}
     </a>
+  )
+}
+export function ScreeningCard({ outcome }: { outcome: Screening }) {
+  return (
+    <section
+      className={'screening-outcome ' + outcome.level}
+      tabIndex={-1}
+      aria-label="DPIA-seulonnan tulos"
+    >
+      <p className="kicker">DPIA-seulonnan tulos</p>
+      <h3>{screeningTitles[outcome.level]}</h3>
+      {outcome.reasons.map((text) => (
+        <p key={text}>{text}</p>
+      ))}
+      {!!outcome.clarify.length && (
+        <p>
+          <b>Täsmennettävät tiedot</b> · {outcome.clarify.join(', ')}
+        </p>
+      )}
+      <p>
+        <b>Seuraava tehtävä</b> · {outcome.next}
+      </p>
+      <div className="citation">
+        <Source id="dpia" /> ·{' '}
+        <a
+          href="https://www.edpb.europa.eu/sme/be-compliant/be-compliant_en"
+          target="_blank"
+          rel="noreferrer"
+        >
+          Euroopan tietosuojaneuvoston DPIA-kriteerit
+        </a>
+      </div>
+    </section>
   )
 }
 export function FindingCard({ f, result }: { f: Finding; result: Result }) {
@@ -103,7 +137,7 @@ export function Results({ result }: { result: Result }) {
       )}
       <div className="findings">
         {result.findings
-          .filter((f) => !gaps.includes(f))
+          .filter((f) => !gaps.includes(f) && !(result.screening && f.id === 'threshold'))
           .map((f) => (
             <FindingCard key={f.id} f={f} result={result} />
           ))}
@@ -112,11 +146,16 @@ export function Results({ result }: { result: Result }) {
   )
 }
 function PrintResult({ result }: { result: Result }) {
-  const gaps = result.findings.filter((f) => f.kind === 'Puuttuva tieto')
-  const followups = result.findings.filter((f) => f.kind !== 'Puuttuva tieto')
+  const gaps = result.findings.filter(
+    (f) => f.kind === 'Puuttuva tieto' && !(result.screening && f.id === 'threshold'),
+  )
+  const followups = result.findings.filter(
+    (f) => f.kind !== 'Puuttuva tieto' && !(result.screening && f.id === 'threshold'),
+  )
   const localRefs = [...new Set(result.references.map((r) => 'Liite ' + r.doc + ', s. ' + r.page))]
   return (
     <div className="print-result">
+      {result.screening && <ScreeningCard outcome={result.screening} />}
       <p>{result.mode}</p>
       {result.ai && (
         <>

@@ -57,3 +57,56 @@ test('A sensitive-data contradiction stays visible on every stage', () => {
       assess(idea, stage).some((f) => f.id === 'health-conflict' && f.source === 'sensitive'),
     )
 })
+
+test('Seulonta erottaa vahvat viitteet, avoimen tuloksen ja tapauksen ilman selviä viitteitä', async () => {
+  const { screenProfile } = await import('../src/screening.ts')
+  const { makeProfile } = await import('../src/profile.ts')
+  const screen = (idea: Parameters<typeof makeProfile>[0]) => screenProfile(makeProfile(idea))
+  assert.equal(screen(examples[0]).level, 'noClearIndicators')
+  assert.equal(screen(examples[1]).level, 'strong')
+  assert.equal(screen(examples[2]).level, 'strong')
+  assert.notEqual(
+    screen({
+      ...examples[0],
+      purpose: 'Järjestelmä tekee päätöksen väristä.',
+      automated_decision_making: true,
+      human_review: false,
+    }).level,
+    'strong',
+  )
+  assert.equal(screen({ purpose: 'Kuvitteellinen varauskokeilu' }).level, 'insufficient')
+  assert.ok(screen({ purpose: 'Kuvitteellinen varauskokeilu' }).clarify.includes('Henkilötiedot'))
+  assert.equal(
+    screen({ ...examples[0], special_categories: true, scale: 'Laajamittainen käsittely' }).level,
+    'strong',
+  )
+  assert.equal(
+    screen({ ...examples[0], special_categories: true, scale: 'Ei laajamittaista käsittelyä' })
+      .level,
+    'insufficient',
+  )
+  assert.equal(screen({ ...examples[0], scale: 'Ei tiedossa' }).level, 'insufficient')
+  assert.notEqual(
+    screen({ ...examples[1], purpose: 'Kamerasta ei päätellä tunteita työpaikalla.' }).level,
+    'strong',
+  )
+})
+
+test('Välilehden varoitus säilyy myös arvioinnin valmistuttua', async () => {
+  const { stageNotice } = await import('../src/stage-notice.ts')
+  const { localResult } = await import('../src/review.ts')
+  assert.match(
+    stageNotice('intake', localResult(examples[1], 'intake')).label,
+    /Lakivaroitus.*6 pakollista/,
+  )
+  assert.match(
+    stageNotice('screen', localResult(examples[1], 'screen')).label,
+    /viitteet DPIA:n tarpeesta/,
+  )
+  assert.match(
+    stageNotice('screen', localResult({ human_review: false }, 'screen')).label,
+    /DPIA-tarve avoin/,
+  )
+  assert.equal(stageNotice('screen', localResult(examples[0], 'screen')).warning, false)
+  assert.equal(stageNotice('risk', localResult(examples[2], 'risk')).warning, true)
+})
