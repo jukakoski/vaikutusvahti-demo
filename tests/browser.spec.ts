@@ -154,6 +154,54 @@ test('390 px, näppäimistö ja saavutettavuus', async ({ page }) => {
     .analyze()
   expect(violations.map((v) => v.id)).toEqual([])
 })
+for (const mobile of [false, true]) {
+  test('Pikaopastus näyttää neljä kohdetta ja säilyttää tapauksen ' + (mobile ? 'puhelimessa' : 'työpöydällä'), async ({ page }) => {
+    if (mobile) await page.setViewportSize({ width: 390, height: 844 })
+    const assessments: string[] = []
+    page.on('request', (req) => {
+      if (req.url().endsWith('/api/assess')) assessments.push(req.method())
+    })
+    await page.goto('/')
+    await page.locator('#service_name').fill('Opastuksen testitapaus')
+    await tab(page, 1).click()
+    const start = page.getByRole('button', { name: 'Pikaopastus' })
+    const guide = page.locator('.workspace-guide')
+    await expect(guide).toHaveCount(0)
+    await start.click()
+    const targets = [
+      '.casebar',
+      mobile ? '[data-tour="form-tab"]' : '.form-pane .pane-title',
+      mobile ? '.assistant-toggle' : '.assistant-pane .primary',
+      mobile ? '[data-tour="results-tab"]' : '.result-pane .pane-title',
+    ]
+    for (const [i, target] of targets.entries()) {
+      await expect(guide).toContainText(`${i + 1} / 4`)
+      await expect(page.locator(target + '.driver-active-element')).toBeInViewport()
+      await expect(guide).toBeInViewport({ ratio: 0.98 })
+      if (i === 1) {
+        await guide.getByRole('button', { name: 'Takaisin' }).click()
+        await expect(guide).toContainText('Valitse tapaus')
+        await guide.getByRole('button', { name: 'Seuraava' }).click()
+      }
+      await guide.getByRole('button', { name: i === 3 ? 'Valmis' : 'Seuraava' }).click()
+    }
+    await expect(guide).toHaveCount(0)
+    await expect(start).toBeFocused()
+    await expect(tab(page, 1)).toHaveAttribute('aria-selected', 'true')
+    if (mobile) {
+      await expect(page.getByRole('tab', { name: 'Tulokset' })).toHaveAttribute('aria-selected', 'true')
+      await page.getByRole('tab', { name: 'Lomake' }).click()
+    }
+    await expect(page.locator('#service_name')).toHaveValue('Opastuksen testitapaus')
+    await start.focus()
+    await page.keyboard.press('Enter')
+    await expect(guide.getByRole('button', { name: 'Sulje opastus' })).toBeVisible()
+    await page.keyboard.press('Escape')
+    await expect(start).toBeFocused()
+    await expect(guide).toHaveCount(0)
+    expect(assessments).toEqual([])
+  })
+}
 test('Pages-vienti toimii alihakemistossa ilman tapaus- tai mallipyyntöjä', async ({ page }) => {
   const calls: string[] = []
   await page.route('**/*', async (route) => {

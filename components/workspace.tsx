@@ -24,6 +24,7 @@ import {
   type Stage,
 } from '../src/case'
 import DemoHeader from './demo-header'
+import WorkspaceTour from './workspace-tour'
 import { examples } from '../src/examples'
 import { localResult, warnings, type Result } from '../src/review'
 import { Tabs, TabsList, TabsTrigger, TabsContent } from './ui/tabs'
@@ -270,13 +271,16 @@ export default function Workspace() {
                 jatkosta.
               </p>
             </div>
-            <button
-              className="secondary print"
-              disabled={!printable}
-              onClick={() => window.print()}
-            >
-              <Printer size={17} /> Tulosta tarkistettu yhteenveto
-            </button>
+            <div className="intro-actions">
+              <WorkspaceTour />
+              <button
+                className="secondary print"
+                disabled={!printable}
+                onClick={() => window.print()}
+              >
+                <Printer size={17} /> Tulosta tarkistettu yhteenveto
+              </button>
+            </div>
           </div>
           <section className="casebar" aria-label="Tapausvalinta">
             <label htmlFor="sample">

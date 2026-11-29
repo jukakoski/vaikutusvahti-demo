@@ -229,6 +229,48 @@ h4 {
 .print {
   white-space: nowrap;
 }
+.intro-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.driver-popover.workspace-guide {
+  border-radius: 14px;
+  padding: 18px;
+  color: var(--ink);
+}
+.workspace-guide .driver-popover-title {
+  color: var(--blue);
+  padding-inline-end: 20px;
+}
+.workspace-guide .driver-popover-close-btn {
+  color: var(--muted);
+  width: 36px;
+  height: 36px;
+}
+.workspace-guide .driver-popover-footer-btn {
+  min-height: 40px;
+  padding-inline: 12px;
+  border-radius: 999px;
+  color: var(--blue);
+  font-size: 0.875rem;
+}
+.workspace-guide .driver-popover-next-btn,
+.workspace-guide .driver-popover-next-btn:is(:hover, :focus-visible) {
+  background: var(--blue);
+  color: white;
+}
+.workspace-guide button:focus-visible {
+  outline: 3px solid #275baa;
+  outline-offset: 2px;
+}
+@media print {
+  .driver-layer,
+  .driver-overlay,
+  .workspace-guide {
+    display: none !important;
+  }
+}
 input:not([type='radio']),
 textarea,
 select {

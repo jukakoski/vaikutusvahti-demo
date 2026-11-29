@@ -1,5 +1,6 @@
 import type { Metadata } from 'next'
 import type { ReactNode } from 'react'
+import 'driver.js/dist/driver.css'
 import './style.css'
 export const metadata: Metadata = {
   title: 'Vaikutusvahti | Tietosuojan työpöytä',

@@ -53,11 +53,11 @@ export default function MobileWorkspace({
     <div ref={workspace} className="mobile-workspace">
       <Tabs value={controls.view} onValueChange={(view) => selectView(view as MobilePane)}>
         <TabsList aria-label="Vaiheen näkymä" className="mobile-view-tabs">
-          <TabsTrigger value="form">
+          <TabsTrigger value="form" data-tour="form-tab">
             <ClipboardList size={17} aria-hidden="true" />
             Lomake
           </TabsTrigger>
-          <TabsTrigger ref={resultsTab} value="results">
+          <TabsTrigger ref={resultsTab} value="results" data-tour="results-tab">
             <ListChecks size={17} aria-hidden="true" />
             Tulokset
           </TabsTrigger>
