@@ -6,7 +6,7 @@ Demossa arvioija kuvaa synteettisen tapauksen. Työkalu tunnistaa puuttuvia ja r
 
 ## Demovideo
 
-<a href="https://www.youtube.com/watch?v=Dg_bjC-Xi9I"><img src="https://i.ytimg.com/vi/Dg_bjC-Xi9I/maxresdefault.jpg" alt="Katso Vaikutusvahdin demovideo YouTubessa" width="640"></a>
+<a href="https://www.youtube.com/watch?v=Dg_bjC-Xi9I"><img src="docs/demovideo-esikatselu.png" alt="Katso Vaikutusvahdin demovideo YouTubessa" width="640"></a>
 
 [▶ Katso YouTubessa (4:56)](https://www.youtube.com/watch?v=Dg_bjC-Xi9I)
 
