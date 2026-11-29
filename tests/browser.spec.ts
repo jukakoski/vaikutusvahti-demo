@@ -410,3 +410,48 @@ test('Puhelimessa arvio jatkuu avustajan ollessa pienennettynä ja sama lomake s
   await expect(page.getByRole('separator')).toHaveCount(2)
   await expect(page.locator('#service_name')).toHaveValue('Mobiilin synteettinen idea')
 })
+
+test('Kaikki kenttäohjeet avautuvat hiirellä, näppäimistöllä tai kosketuksella ja jättävät arvon ennalleen', async ({
+  page,
+  browser,
+}) => {
+  await page.goto('/')
+  const buttons = page.getByRole('button', { name: /^Ohje kentälle / })
+  await expect(buttons).toHaveCount(18)
+  const entry = page.locator('#model_service')
+  const value = await entry.inputValue()
+  const help = page.getByRole('button', { name: 'Ohje kentälle Mallipalvelu', exact: true })
+  await help.hover()
+  await expect(page.getByRole('tooltip')).toContainText('DeepSeek tai Claude Haiku')
+  await page.keyboard.press('Escape')
+  await expect(page.getByRole('tooltip')).not.toBeVisible()
+  await page.mouse.move(0, 0)
+  await help.focus()
+  await expect(page.getByRole('tooltip')).toContainText('Esimerkki')
+  await page.keyboard.press('Enter')
+  const dialog = page.getByRole('dialog', { name: 'Ohje kentälle Mallipalvelu' })
+  await expect(dialog).toBeVisible()
+  await page.keyboard.press('Escape')
+  await expect(dialog).not.toBeVisible()
+  await expect(entry).toHaveValue(value)
+
+  const phone = await browser.newContext({
+    viewport: { width: 375, height: 812 },
+    hasTouch: true,
+    isMobile: true,
+  })
+  try {
+    const mobile = await phone.newPage()
+    await mobile.goto('http://127.0.0.1:18183/')
+    const tip = mobile.getByRole('button', { name: 'Ohje kentälle Mallipalvelu', exact: true })
+    await tip.tap()
+    const popover = mobile.getByRole('dialog', { name: 'Ohje kentälle Mallipalvelu' })
+    await expect(popover).toBeInViewport()
+    await expect(popover).toContainText('DeepSeek tai Claude Haiku')
+    await mobile.getByRole('button', { name: 'Sulje kentän ohje' }).tap()
+    await expect(popover).not.toBeVisible()
+    await expect(mobile.locator('#model_service')).toHaveValue(value)
+  } finally {
+    await phone.close()
+  }
+})

@@ -1,3 +1,4 @@
+import { FieldHelp, HelpProvider } from './field-help'
 import { Minus, Plus } from 'lucide-react'
 import { fields, groups, supplied, type Idea, type Key } from '../src/case'
 const types = { text: 'Teksti', list: 'Lista', boolean: 'Totuusarvo' }
@@ -9,7 +10,7 @@ export default function Editor({
   onChange: (key: Key, value: Idea[Key]) => void
 }) {
   return (
-    <div className="forms">
+    <HelpProvider delayDuration={250}>
       {groups.map((title, g) => {
         const members = fields.filter((f) => f[3] === g)
         return (
@@ -28,10 +29,20 @@ export default function Editor({
                       <strong>{label}</strong> <small>{types[type]}</small>
                     </>
                   )
+                const heading = (
+                  <span className="field-caption">
+                    {type === 'text' ? (
+                      <label htmlFor={key}>{caption}</label>
+                    ) : (
+                      <span id={key + '-caption'}>{caption}</span>
+                    )}
+                    <FieldHelp field={key} label={label} />
+                  </span>
+                )
                 if (type === 'boolean')
                   return (
-                    <fieldset key={key} className="field">
-                      <legend>{caption}</legend>
+                    <fieldset key={key} className="field" aria-labelledby={key + '-caption'}>
+                      <legend>{heading}</legend>
                       <div className="segments">
                         {[
                           [undefined, 'Ei annettu'],
@@ -55,8 +66,8 @@ export default function Editor({
                 if (type === 'list') {
                   const values = Array.isArray(value) ? value : []
                   return (
-                    <fieldset className="field" key={key}>
-                      <legend>{caption}</legend>
+                    <fieldset className="field" key={key} aria-labelledby={key + '-caption'}>
+                      <legend>{heading}</legend>
                       {values.map((text, i) => (
                         <div className="list-row" key={i}>
                           <input
@@ -98,7 +109,7 @@ export default function Editor({
                 }
                 return (
                   <div className="field" key={key}>
-                    <label htmlFor={key}>{caption}</label>
+                    {heading}
                     {['purpose', 'retention'].includes(key) ? (
                       <textarea
                         id={key}
@@ -122,6 +133,6 @@ export default function Editor({
           </details>
         )
       })}
-    </div>
+    </HelpProvider>
   )
 }
