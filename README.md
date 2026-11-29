@@ -1,10 +1,25 @@
 # Vaikutusvahti
 
-Vaikutusvahti on prototyyppi (PoC), jolla tietosuoja-asiantuntija voi arvioida tekoälyn suunniteltua käyttötapaa. Demossa kuvataan synteettinen tapaus. Työkalu tunnistaa puuttuvia ja ristiriitaisia lähtötietoja, seuloo tietosuojan vaikutustenarvioinnin (DPIA) tarvetta ja luonnostelee suojatoimia tunnistetuille riskeille.
+Vaikutusvahti on prototyyppi (PoC), jolla tietosuoja-asiantuntija voi arvioida tekoälyn suunniteltua käyttötapaa. Demossa kuvataan synteettinen tapaus. Työkalu tunnistaa puuttuvia ja ristiriitaisia lähtötietoja, seuloo tietosuojan vaikutustenarvioinnin (DPIA) tarvetta ja luonnostelee suojatoimia tunnistetuille riskeille. Rekisterinpitäjä vastaa lopullisesta päätöksestä.
 
-Arvioija voi avata havaintoon liittyvän lainkohdan, kirjata perustellun jatkotoimen ja tulostaa tarkistetun yhteenvedon. Rekisterinpitäjä vastaa lopullisesta päätöksestä.
+## Kokeile kolmessa minuutissa
 
-[Avaa GitHub Pagesin staattinen demo](https://jukakoski.github.io/vaikutusvahti-demo/)
+**UpCloud-sovellus** käyttää kirjautumista, RAG-lähdehakua ja OpenRouterin kautta kutsuttavaa tekoälyavustajaa. [Avaa sovellus ja kirjaudu](https://vaikutusvahti.aisoft.fi/)
+
+**GitHub Pages -sääntödemo** aukeaa ilman salasanaa. Se tekee arvioinnin selaimessa sääntöjen ja mukana tulevien lakiviitteiden avulla. [Kokeile sääntödemoa](https://jukakoski.github.io/vaikutusvahti-demo/)
+
+1. Valitse **Harjoitustapaus**-valikosta **Vuoron tunnetulkki**. Tässä esimerkissä työnantaja haluaa päätellä työntekijöiden tunteita kamerakuvasta.
+2. Paina **Arvioi lähtötiedot** (Pagesissa **Arvioi lähtötiedot · sääntöarvio**). Etsi tuloksista lakivaroitus **Selvitä tunteiden päättelyn kielto** ja avaa sen lainkohta.
+3. Valitse **Arvioijan rooli**. Kirjoita **Perustelu ja jatkotoimi** -kenttään, mitä tapauksessa pitäisi selvittää, ja paina **Kirjaa tarkistus**. Voit nyt tulostaa tarkistetun yhteenvedon.
+
+<details>
+<summary>Palvelindemon, paikallisversion ja mobiilinäkymän käyttöohjeet</summary>
+
+1. Kirjaudu palvelindemoon sovitulla salasanalla. Selain muistaa kirjautumisen 90 päivää. Valitse keramiikkapajan paikkavaihto, tuo synteettinen JSON tai valitse **Uusi tapaus**. Tarkasta 18 kenttää. Totuusarvoissa erotetaan *Ei annettu*, *Kyllä* ja *Ei*. Lista-arvoja voi lisätä ja poistaa riveittäin. Kentän vieressä oleva infokuvake näyttää täyttöohjeen ja esimerkin hiirellä, näppäimistöllä tai napauttamalla.
+2. Täytä vasemman palstan **Syötä lähtötiedot** -lomake. Sama lomake on käytettävissä kaikissa vaiheissa. Keskellä näkyy valitun vaiheen tulos ja oikealla sen avustaja. Säädä palstojen kokoa vetämällä jakajaa tai kohdistamalla siihen näppäimistöllä ja painamalla nuolinäppäintä. Puhelimessa valitset vaiheen ylhäältä ja vaihdat Lomake- ja Tulokset-välilehtien välillä. Avaa avustaja alareunasta. Pienennä se seurataksesi arvioinnin etenemistä lomakkeelta tai avaa valmistunut arvio painikkeesta **Näytä tulos**. Paina **Arvioi lähtötiedot**. Yksi annettu vastaus riittää osittaiseen arvioon. Täydennä erikseen luetellut pakolliset kohdat, kun tieto on saatavilla. Arvioinnin aikana lomake lukittuu ja näet lähdehaun, arvion laatimisen ja viitetarkistuksen etenemisen. Avustaja näyttää työvaiheiden keston ja kokonaisajan. Valmistuneen ajon työvaiheista voit verrata mitattua aikaa omaan arvioosi saman luonnoksen tekemisestä käsin. Jonotus sisältyy palvelimen kokonaisaikaan. Vertailu rajautuu luonnoksen laatimiseen. Verkkodemossa saat AI-avustajan perustelun, tarkentavan kysymyksen ja kyseisen ajon tokenikulut. Hinta-arvio käyttää syötteelle 0,11 euroa ja vastaukselle 0,55 euroa miljoonaa tokenia kohti. Paikallisessa työpöydässä voit valita myös sääntöarvion. Avaa havainnon lakikohta. Tarkista seuraava tehtävä ja sen vastuurooli. Kokeile myös tunnetulkkia ja avustushakemuksen automaattiratkaisua. Niissä ilmenee eri oikeudellinen este.
+3. Toisen välilehden ylin tulos kertoo, onko DPIA:n tarpeesta selviä viitteitä, jääkö arvio auki tai jäivätkö selvät viitteet tunnistamatta. Tulos perustuu lomakkeen seulontakriteereihin. AI-avustaja perustelee havaintoja ja rekisterinpitäjä tekee lopullisen ratkaisun. Siirry mihin tahansa vaiheeseen. Kirjaa tuloksen yhteydessä tarkistajan rooli, perustelu ja jatkotoimi. Varoituskolmio kertoo avoimesta havainnosta ja vihreä tarkistusmerkki siitä, ettei vaiheessa tunnistettu varoituksia. Ihmisen tekemä tarkistus näkyy erikseen. Tulosta tarkistettu yhteenveto tai tallenna se tulostusikkunasta PDF-tiedostoksi. Muutos lähtötietoihin vanhentaa aikaisemmat tulokset. Tulosta ennen sivun päivittämistä. Sivun päivitys tyhjentää tapauksen ja tarkistukset, ja kirjautuminen säilyy.
+
+</details>
 
 ## Tekninen kuvaus
 
@@ -56,12 +71,6 @@ flowchart TB
 ### MCP koodiavustajalle
 
 Vaikutusvahti-plugin antaa koodiavustajalle neljä työkalua Model Context Protocol (MCP) -rajapinnan kautta. `dpia_intake`, `dpia_screen` ja `dpia_risks` käyttävät samoja arviointisääntöjä kuin työpöytä. `law_lookup` palauttaa indeksistä esimerkiksi GDPR:n 35 artiklan otteen ja virallisen linkin. Koodiavustaja tutkii projektin omassa työtilassaan ja lähettää arviointiin vain kenttien tilat ja luokat. Next.js välittää pyynnön MCP-kontille, joka tarkistaa tunnisteen ja palauttaa havainnot ja viitteet. Asiakkaan oma avustaja kirjoittaa raportin ja lisää koodiviitteet. Tämä reitti toimii ilman OpenRouter-kutsua. [MCP-työkalujen toteutus](mcp/tools.mjs) · [Pluginin asennus ja käyttö](mcp/README.md)
-
-## Kokeile kolmessa minuutissa
-
-1. Kirjaudu palvelindemoon sovitulla salasanalla. Selain muistaa kirjautumisen 90 päivää. Valitse keramiikkapajan paikkavaihto, tuo synteettinen JSON tai valitse **Uusi tapaus**. Tarkasta 18 kenttää. Totuusarvoissa erotetaan *Ei annettu*, *Kyllä* ja *Ei*. Lista-arvoja voi lisätä ja poistaa riveittäin. Kentän vieressä oleva infokuvake näyttää täyttöohjeen ja esimerkin hiirellä, näppäimistöllä tai napauttamalla.
-2. Täytä vasemman palstan **Syötä lähtötiedot** -lomake. Sama lomake on käytettävissä kaikissa vaiheissa. Keskellä näkyy valitun vaiheen tulos ja oikealla sen avustaja. Säädä palstojen kokoa vetämällä jakajaa tai kohdistamalla siihen näppäimistöllä ja painamalla nuolinäppäintä. Puhelimessa valitset vaiheen ylhäältä ja vaihdat Lomake- ja Tulokset-välilehtien välillä. Avaa avustaja alareunasta. Pienennä se seurataksesi arvioinnin etenemistä lomakkeelta tai avaa valmistunut arvio painikkeesta **Näytä tulos**. Paina **Arvioi lähtötiedot**. Yksi annettu vastaus riittää osittaiseen arvioon. Täydennä erikseen luetellut pakolliset kohdat, kun tieto on saatavilla. Arvioinnin aikana lomake lukittuu ja näet lähdehaun, arvion laatimisen ja viitetarkistuksen etenemisen. Avustaja näyttää työvaiheiden keston ja kokonaisajan. Valmistuneen ajon työvaiheista voit verrata mitattua aikaa omaan arvioosi saman luonnoksen tekemisestä käsin. Jonotus sisältyy palvelimen kokonaisaikaan. Vertailu rajautuu luonnoksen laatimiseen. Verkkodemossa saat AI-avustajan perustelun, tarkentavan kysymyksen ja kyseisen ajon tokenikulut. Hinta-arvio käyttää syötteelle 0,11 euroa ja vastaukselle 0,55 euroa miljoonaa tokenia kohti. Paikallisessa työpöydässä voit valita myös sääntöarvion. Avaa havainnon lakikohta. Tarkista seuraava tehtävä ja sen vastuurooli. Kokeile myös tunnetulkkia ja avustushakemuksen automaattiratkaisua. Niissä ilmenee eri oikeudellinen este.
-3. Toisen välilehden ylin tulos kertoo, onko DPIA:n tarpeesta selviä viitteitä, jääkö arvio auki tai jäivätkö selvät viitteet tunnistamatta. Tulos perustuu lomakkeen seulontakriteereihin. AI-avustaja perustelee havaintoja ja rekisterinpitäjä tekee lopullisen ratkaisun. Siirry mihin tahansa vaiheeseen. Kirjaa tuloksen yhteydessä tarkistajan rooli, perustelu ja jatkotoimi. Varoituskolmio kertoo avoimesta havainnosta ja vihreä tarkistusmerkki siitä, ettei vaiheessa tunnistettu varoituksia. Ihmisen tekemä tarkistus näkyy erikseen. Tulosta tarkistettu yhteenveto tai tallenna se tulostusikkunasta PDF-tiedostoksi. Muutos lähtötietoihin vanhentaa aikaisemmat tulokset. Tulosta ennen sivun päivittämistä. Sivun päivitys tyhjentää tapauksen ja tarkistukset, ja kirjautuminen säilyy.
 
 ## Paikallinen täysi versio
 
