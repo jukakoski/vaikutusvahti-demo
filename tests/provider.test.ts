@@ -195,7 +195,15 @@ test('Incomplete output gets one same-route completion attempt and includes both
     calls++
     const payload = JSON.parse(String(init?.body))
     assert.equal(payload.model, haiku)
-    if (calls === 2) assert.equal(payload.tool_choice, 'none')
+    if (calls === 2) {
+      assert.equal(payload.tools, undefined)
+      assert.equal(payload.response_format.json_schema.strict, true)
+      assert.deepEqual(payload.response_format.json_schema.schema.required, [
+        'analysis',
+        'question',
+        'source',
+      ])
+    }
     const content =
       calls === 1
         ? '{"analysis":'

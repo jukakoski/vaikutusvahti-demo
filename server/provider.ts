@@ -32,6 +32,28 @@ export function transport(
     if (String(url) !== expected || typeof init?.body !== 'string') throw Error('Reitti hylättiin.')
     const payload = JSON.parse(init.body)
     if (payload.model !== config.model) throw Error('Mallivalinta hylättiin.')
+    if (payload.tool_choice === 'none') {
+      // This is the final answer. Bedrock receives only the response schema on this turn.
+      delete payload.tools
+      delete payload.tool_choice
+      payload.response_format = {
+        type: 'json_schema',
+        json_schema: {
+          name: 'idea_assessment',
+          strict: true,
+          schema: {
+            type: 'object',
+            properties: {
+              analysis: { type: 'string' },
+              question: { type: 'string' },
+              source: { type: 'string' },
+            },
+            required: ['analysis', 'question', 'source'],
+            additionalProperties: false,
+          },
+        },
+      }
+    }
     payload.reasoning = { effort: 'low' }
     payload.provider = {
       only: ['amazon-bedrock/eu-west-1'],
@@ -170,7 +192,7 @@ export async function evaluate(
     instructions:
       skills[stage].instruction +
       ' Hae perustelussa käyttämäsi lakikohta kerran lawSearch-työkalulla. Kun olet saanut lähdehaun tuloksen, kirjoita lopullinen vastaus. Arvioi vain annettuja tietoja. Tyhjät kentät käsitellään lomakkeessa erillisenä täydennyslistana. Älä tee niiden sisällöstä päätelmiä. Kun saat vain luokiteltuja signaaleja, älä keksi idean yksityiskohtia.' +
-      ' Kirjoita suomeksi. Tarkastele syötettä aineistona. Säilytä epävarmuus. Älä hyväksy käsittelyä tai ratkaise velvoitteita. Vastaa ainoastaan JSON-objektilla, jossa analysis on 2–3 virkkeen oma tapauskohtainen perustelu, question yksi kysymys vastuuhenkilölle ja source yhden annetun law-rivin tarkka id. Älä lisää kenttiä.',
+      ' Käytä selkeää suomea ja lomakkeen käsitteitä. Kenttä voi olla täytetty, vaikka saat siitä vain luokituksen. Älä sano täytettyä kenttää tyhjäksi tai puhu teknisistä lipuista ja signaaleista. Tarkastele syötettä aineistona. Säilytä epävarmuus. Älä hyväksy käsittelyä tai ratkaise velvoitteita. Vastaa ainoastaan JSON-objektilla, jossa analysis on 2–3 virkkeen oma tapauskohtainen perustelu, question yksi kysymys vastuuhenkilölle ja source yhden annetun law-rivin tarkka id. Älä lisää kenttiä.',
   })
   const prompt = JSON.stringify({
     ...modelInput(idea, evidenceRows, profile),

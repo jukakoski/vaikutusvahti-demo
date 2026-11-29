@@ -3,7 +3,7 @@ import type { Result } from '../src/review.ts'
 
 type Execute = (progress: (phase: Progress) => void, signal: AbortSignal) => Promise<Result>
 class QueueFull extends Error {}
-const capacity = 2
+const capacity = process.env.VV_AI_PARALLELISM === '1' ? 1 : 2
 const waiting: Array<() => void> = []
 let running = 0
 

@@ -9,7 +9,6 @@ import {
   Scale,
   Shield,
   Check,
-  ChevronRight,
   ScanText,
   AlertTriangle,
   BookOpen,
@@ -31,7 +30,8 @@ import { Tabs, TabsList, TabsTrigger, TabsContent } from './ui/tabs'
 import { stageNotice } from '../src/stage-notice'
 import { makeProfile } from '../src/profile'
 import { readAssessment, streamType, type Progress } from '../src/assessment-events'
-import { RunStatus } from './run-status'
+import { CompletedSteps, RunStatus } from './run-status'
+import { WorkspacePanels } from './ui/resizable'
 import Editor from './editor'
 import {
   Results,
@@ -46,12 +46,6 @@ import {
 const pages = process.env.NEXT_PUBLIC_EDITION === 'pages'
 const hosted = process.env.NEXT_PUBLIC_EDITION === 'hosted'
 const icons = { intake: ClipboardList, screen: Scale, risk: Shield }
-const descriptions = {
-  intake: 'Kokoa idean lähtötiedot ja tarkista, mitä valmistelusta vielä puuttuu.',
-  screen:
-    'Arvioi, mitkä piirteet puoltavat vaikutustenarviointia ja mitä ratkaisun perusteleminen vaatii.',
-  risk: 'Tunnista henkilölle aiheutuva haitta ja luonnostele suoja, jonka toimivuuden voi testata.',
-}
 function status(r: Run | undefined, rev: number) {
   if (!r) return 'Aloittamatta'
   if (r.rev !== rev) return 'Arvio vanhentunut'
@@ -176,7 +170,7 @@ export default function Workspace() {
         requestAnimationFrame(() =>
           document
             .querySelector<HTMLElement>(
-              '[role=tabpanel][data-state="active"] :is(.screening-outcome,.output)',
+              `[role=tabpanel][data-stage="${s}"] :is(.screening-outcome,.output)`,
             )
             ?.focus(),
         )
@@ -219,6 +213,9 @@ export default function Workspace() {
     setTimeout(() => URL.revokeObjectURL(url), 1000)
   }
   const params = { idea, runs, rev }
+  const s = stage,
+    r = runs[stage],
+    stale = r && r.rev !== rev
   return (
     <>
       <div className="screen-only">
@@ -301,7 +298,7 @@ export default function Workspace() {
               {notice}
             </p>
           )}
-          <Tabs value={stage} onValueChange={(v) => setStage(v as Stage)}>
+          <Tabs className="stage-tabs" value={stage} onValueChange={(v) => setStage(v as Stage)}>
             <TabsList aria-label="Arviointivaiheet">
               {order.map((s, i) => {
                 const r = runs[s],
@@ -348,216 +345,209 @@ export default function Workspace() {
                 )
               })}
             </TabsList>
-            {order.map((s) => {
-              const r = runs[s],
-                stale = r && r.rev !== rev
-              return (
-                <TabsContent value={s} key={s}>
-                  <div className="section-head">
-                    <div>
-                      <p className="kicker">
-                        {s === 'intake' ? 'Haastattelun minimidemo' : 'Jatkovaiheen luonnos'}
-                      </p>
-                      <h2>{stages[s].title}</h2>
-                      <p>{descriptions[s]}</p>
-                    </div>
-                  </div>
-                  {s === 'screen' && !stale && r?.result.screening && (
-                    <ScreeningCard outcome={r.result.screening} />
-                  )}
-                  {s === 'screen' && !r && (
-                    <p className="meta">
-                      Seulonta on tekemättä. Saat alustavan tuloksen valitsemalla Seulo DPIA-tarve.
+            <TabsContent value={s} data-stage={s} className="workspace-tab">
+              <WorkspacePanels
+                stage={s}
+                form={
+                  <>
+                    <h2 className="pane-title">Syötä lähtötiedot</h2>
+                    <p className="pane-intro">
+                      Täytä idean tiedot tähän. {count} / {fields.length} kenttää annettu.
                     </p>
-                  )}
-                  {blockers.length > 0 && (
-                    <aside className="blockers">
-                      <AlertTriangle size={21} />
-                      <div>
-                        <b>Selvitä mahdollinen oikeudellinen este ennen etenemistä</b>
-                        {blockers.map((b) => (
-                          <p key={b.id}>
-                            {b.title} · <Source id={b.source} />
-                          </p>
-                        ))}
-                      </div>
-                    </aside>
-                  )}
-                  <div className="columns">
-                    <div className="left">
-                      {r && (
-                        <section
-                          className={'output ' + (stale ? 'old' : '')}
-                          aria-label="Vaiheen tulokset"
-                          tabIndex={-1}
-                        >
-                          <div className="section-head">
-                            <h3>Arvioinnin tulos</h3>
-                          </div>
-                          {stale ? (
-                            <p className="message">
-                              <RefreshCw size={16} /> Arvio vanhentunut. Aja arvio nykyisillä
-                              tiedoilla.
+                    <fieldset
+                      className="editor-lock"
+                      aria-label="Tapauksen lähtötiedot"
+                      disabled={!!busy}
+                    >
+                      <Editor idea={idea} onChange={edit} />
+                    </fieldset>
+                  </>
+                }
+                results={
+                  <div key={s}>
+                    <h2 className="pane-title">Arvioinnin tulos</h2>
+                    <p className="pane-intro">
+                      {s === 'intake' ? 'Haastattelun minimidemo' : 'Jatkovaiheen luonnos'} ·{' '}
+                      {stages[s].title}
+                    </p>
+                    {s === 'screen' && !stale && r?.result.screening && (
+                      <ScreeningCard outcome={r.result.screening} />
+                    )}
+                    {blockers.length > 0 && (
+                      <aside className="blockers">
+                        <AlertTriangle size={21} />
+                        <div>
+                          <b>Selvitä mahdollinen oikeudellinen este ennen etenemistä</b>
+                          {blockers.map((b) => (
+                            <p key={b.id}>
+                              {b.title} · <Source id={b.source} />
                             </p>
-                          ) : (
-                            <Results result={r.result} />
-                          )}
-                        </section>
-                      )}
-                      {s === 'intake' ? (
-                        <fieldset
-                          className="editor-lock"
-                          aria-label="Tapauksen lähtötiedot"
-                          disabled={!!busy}
-                        >
-                          <Editor idea={idea} onChange={edit} />
-                        </fieldset>
-                      ) : (
-                        <section className="case-summary">
-                          <p className="kicker">Arvioitava idea</p>
-                          <h3>{idea.service_name || 'Nimetön idea'}</h3>
-                          <p>{idea.purpose || 'Käyttötarkoitus puuttuu.'}</p>
-                          <p className="meta">{count} / 18 kenttää annettu</p>
-                          <button className="text-btn" onClick={() => setStage('intake')}>
-                            Muokkaa lähtötietoja <ChevronRight size={15} />
-                          </button>
-                        </section>
-                      )}
-                    </div>
-                    <aside className="right">
-                      <section className="agent-card">
-                        <div className="agent-mark">
-                          <ScanText size={24} />
+                          ))}
                         </div>
-                        <p className="kicker">{pages ? 'Sääntöarvio' : 'AI-avustaja'}</p>
-                        <h3>{stages[s].role}</h3>
-                        <p>
-                          {pages
-                            ? 'Staattinen demo muodostaa lähteistetyn sääntöluonnoksen selaimessa. AI-avustaja on käytössä palvelinversiossa.'
-                            : hosted
-                              ? 'AI-avustaja perustelee arvionsa ja näyttää lähteen sekä seuraavan tehtävän.'
-                              : 'AI-avustaja tarkistaa idean ja etsii perusteluille lähteet.'}
-                        </p>
-                        {s === 'intake' && (
-                          <>
-                            <div className="progress-label">
-                              <b>Lomakkeen tiedot</b>
-                              <span>{count} / 18</span>
-                            </div>
-                            <progress max={18} value={count} aria-label="Annetut kentät" />
-                            {missing.length > 0 && (
-                              <details className="required-list">
-                                <summary>Pakollisia tietoja puuttuu ({missing.length})</summary>
-                                <p>
-                                  Voit arvioida jo annetut tiedot. Täydennä nämä kohdat ennen
-                                  lopullista tarkistusta.
-                                </p>
-                                <ul>
-                                  {missing.map(([key, label]) => (
-                                    <li key={key}>{label}</li>
-                                  ))}
-                                </ul>
-                              </details>
-                            )}
-                          </>
-                        )}
-                        <button
-                          className="primary"
-                          disabled={!!busy || (!pages && count === 0)}
-                          onClick={() => run(s, !pages)}
-                        >
-                          <ScanText size={17} />
-                          {busy === s
-                            ? 'Arvio käynnissä…'
-                            : stages[s].action + (pages ? ' · sääntöarvio' : hosted ? '' : ' · AI')}
-                        </button>
-                        {!pages && count === 0 && (
-                          <p className="meta">Anna vähintään yksi lähtötieto arvioitavaksi.</p>
-                        )}
-                        {!pages && !hosted && (
-                          <button
-                            className="text-btn"
-                            disabled={!!busy}
-                            onClick={() => run(s, false)}
-                          >
-                            Aja paikallinen sääntöarvio
-                          </button>
-                        )}
-                        {busy === s && progress && <RunStatus phase={progress} />}
-                        {busy && busy !== s && (
-                          <button className="text-btn" onClick={() => setStage(busy)}>
-                            Näytä käynnissä oleva arvio
-                          </button>
-                        )}
-                        {errors[s] && (
-                          <p className="error" role="alert">
-                            {errors[s]}
+                      </aside>
+                    )}
+
+                    {!r && (
+                      <p className="empty-result">
+                        {busy === s
+                          ? 'Arviointi on käynnissä. Tulos ilmestyy tähän.'
+                          : 'Käynnistä arvio valitsemalla avustajasta ”' + stages[s].action + '”.'}
+                      </p>
+                    )}
+                    {r && (
+                      <section
+                        className={'output ' + (stale ? 'old' : '')}
+                        aria-label="Vaiheen tulokset"
+                        tabIndex={-1}
+                      >
+                        {stale ? (
+                          <p className="message">
+                            <RefreshCw size={16} /> Arvio vanhentunut. Aja arvio nykyisillä
+                            tiedoilla.
                           </p>
+                        ) : (
+                          <Results result={r.result} />
                         )}
                       </section>
-                      {r && !stale && (
-                        <section className="human-card">
-                          <h3>Ihmisen tarkistus</h3>
-                          {r.review ? (
-                            <>
-                              <p>
-                                <b>{r.review.role}</b>
-                                <br />
-                                {r.review.reason}
-                              </p>
-                              <p className="meta">
-                                Kirjattu {new Date(r.review.time).toLocaleString('fi-FI')}
-                              </p>
-                            </>
-                          ) : (
-                            <>
-                              <label>
-                                Arvioijan rooli
-                                <select
-                                  disabled={!!busy}
-                                  value={role}
-                                  onChange={(e) => setRole(e.target.value)}
-                                >
-                                  <option>Tietosuoja-asiantuntija</option>
-                                  <option>Prosessivastaava</option>
-                                  <option>Rekisterinpitäjän edustaja</option>
-                                </select>
-                              </label>
-                              <label>
-                                Perustelu ja jatkotoimi
-                                <textarea
-                                  maxLength={800}
-                                  disabled={!!busy}
-                                  value={reasons[s] ?? ''}
-                                  onChange={(e) =>
-                                    setReasons((old) => ({ ...old, [s]: e.target.value }))
-                                  }
-                                />
-                              </label>
-                              <button
-                                className="secondary"
+                    )}
+                    {r && !stale && (
+                      <section className="human-card">
+                        <h3>Ihmisen tarkistus</h3>
+                        {r.review ? (
+                          <>
+                            <p>
+                              <b>{r.review.role}</b>
+                              <br />
+                              {r.review.reason}
+                            </p>
+                            <p className="meta">
+                              Kirjattu {new Date(r.review.time).toLocaleString('fi-FI')}
+                            </p>
+                          </>
+                        ) : (
+                          <>
+                            <label>
+                              Arvioijan rooli
+                              <select
                                 disabled={!!busy}
-                                onClick={() => review(s)}
+                                value={role}
+                                onChange={(e) => setRole(e.target.value)}
                               >
-                                <Check size={16} /> Kirjaa tarkistus
-                              </button>
-                            </>
-                          )}
-                        </section>
-                      )}
-                      <div className="reference-note">
-                        <BookOpen size={17} />
-                        <p>
-                          {pages
-                            ? 'Lähteinä julkiset lakikohdat. Tiedot säilyvät tässä näkymässä sivun sulkemiseen tai päivitykseen asti.'
-                            : 'Lähteet näkyvät havaintojen yhteydessä. Käytä ainoastaan kuvitteellisia tietoja. Sivun päivitys päättää istunnon.'}
-                        </p>
-                      </div>
-                    </aside>
+                                <option>Tietosuoja-asiantuntija</option>
+                                <option>Prosessivastaava</option>
+                                <option>Rekisterinpitäjän edustaja</option>
+                              </select>
+                            </label>
+                            <label>
+                              Perustelu ja jatkotoimi
+                              <textarea
+                                maxLength={800}
+                                disabled={!!busy}
+                                value={reasons[s] ?? ''}
+                                onChange={(e) =>
+                                  setReasons((old) => ({ ...old, [s]: e.target.value }))
+                                }
+                              />
+                            </label>
+                            <button
+                              className="secondary"
+                              disabled={!!busy}
+                              onClick={() => review(s)}
+                            >
+                              <Check size={16} /> Kirjaa tarkistus
+                            </button>
+                          </>
+                        )}
+                      </section>
+                    )}
                   </div>
-                </TabsContent>
-              )
-            })}
+                }
+                assistant={
+                  <>
+                    <section className="agent-card">
+                      <div className="agent-mark">
+                        <ScanText size={24} />
+                      </div>
+                      <p className="kicker">{pages ? 'Sääntöarvio' : 'AI-avustaja'}</p>
+                      <h3>{stages[s].role}</h3>
+                      <p>
+                        {pages
+                          ? 'Staattinen demo muodostaa lähteistetyn sääntöluonnoksen selaimessa. AI-avustaja on käytössä palvelinversiossa.'
+                          : hosted
+                            ? 'AI-avustaja perustelee arvionsa ja näyttää lähteen sekä seuraavan tehtävän.'
+                            : 'AI-avustaja tarkistaa idean ja etsii perusteluille lähteet.'}
+                      </p>
+                      {s === 'intake' && (
+                        <>
+                          <div className="progress-label">
+                            <b>Lomakkeen tiedot</b>
+                            <span>{count} / 18</span>
+                          </div>
+                          <progress max={18} value={count} aria-label="Annetut kentät" />
+                          {missing.length > 0 && (
+                            <details className="required-list">
+                              <summary>Pakollisia tietoja puuttuu ({missing.length})</summary>
+                              <p>
+                                Voit arvioida jo annetut tiedot. Täydennä nämä kohdat ennen
+                                lopullista tarkistusta.
+                              </p>
+                              <ul>
+                                {missing.map(([key, label]) => (
+                                  <li key={key}>{label}</li>
+                                ))}
+                              </ul>
+                            </details>
+                          )}
+                        </>
+                      )}
+                      <button
+                        className="primary"
+                        disabled={!!busy || (!pages && count === 0)}
+                        onClick={() => run(s, !pages)}
+                      >
+                        <ScanText size={17} />
+                        {busy === s
+                          ? 'Arvio käynnissä…'
+                          : stages[s].action + (pages ? ' · sääntöarvio' : hosted ? '' : ' · AI')}
+                      </button>
+                      {!pages && count === 0 && (
+                        <p className="meta">Anna vähintään yksi lähtötieto arvioitavaksi.</p>
+                      )}
+                      {!pages && !hosted && (
+                        <button
+                          className="text-btn"
+                          disabled={!!busy}
+                          onClick={() => run(s, false)}
+                        >
+                          Aja paikallinen sääntöarvio
+                        </button>
+                      )}
+                      {busy && busy !== s && <p>Arviointi käynnissä: {stages[busy].title}</p>}
+                      {busy && progress && <RunStatus phase={progress} />}
+                      {busy && busy !== s && (
+                        <button className="text-btn" onClick={() => setStage(busy)}>
+                          Näytä käynnissä oleva arvio
+                        </button>
+                      )}
+                      {r?.result.ai && !stale && !busy && !failed[s] && <CompletedSteps />}
+                      {errors[s] && (
+                        <p className="error" role="alert">
+                          {errors[s]}
+                        </p>
+                      )}
+                    </section>
+                    <div className="reference-note">
+                      <BookOpen size={17} />
+                      <p>
+                        {pages
+                          ? 'Lähteinä julkiset lakikohdat. Tiedot säilyvät tässä näkymässä sivun sulkemiseen tai päivitykseen asti.'
+                          : 'Lähteet näkyvät havaintojen yhteydessä. Käytä ainoastaan kuvitteellisia tietoja. Sivun päivitys tyhjentää tapauksen.'}
+                      </p>
+                    </div>
+                  </>
+                }
+              />
+            </TabsContent>
           </Tabs>
           {history.length > 0 && (
             <details className="history">

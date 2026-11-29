@@ -7,6 +7,18 @@ const labels = {
   analysis: 'AI-arvion laatiminen',
   verify: 'Vastauksen ja lakiviitteen tarkistus',
 }
+export function CompletedSteps() {
+  return (
+    <details className="finished-steps">
+      <summary>Arvion työvaiheet valmistuivat</summary>
+      <ol>
+        {phases.map((phase) => (
+          <li key={phase}>{labels[phase]}</li>
+        ))}
+      </ol>
+    </details>
+  )
+}
 export function RunStatus({ phase }: { phase: Progress }) {
   const current = phases.findIndex((p) => p === phase)
   const message =

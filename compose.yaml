@@ -9,6 +9,7 @@ services:
         condition: service_healthy
     networks: [default, search]
     environment:
+      VV_AI_PARALLELISM: '1'
       VV_RAG_URL: http://rag:8080
     restart: unless-stopped
     ports:

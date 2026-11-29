@@ -30,23 +30,19 @@ test('Tuonti, kaikki kenttäarvot ja virheellisen tiedoston turvallinen käsitte
 }) => {
   await page.goto('/')
   const original = { ...examples[0], training_use: false }
-  await page
-    .locator('input[type=file]')
-    .setInputFiles({
-      name: 'idea.json',
-      mimeType: 'application/json',
-      buffer: Buffer.from(JSON.stringify(original)),
-    })
+  await page.locator('input[type=file]').setInputFiles({
+    name: 'idea.json',
+    mimeType: 'application/json',
+    buffer: Buffer.from(JSON.stringify(original)),
+  })
   await expect(page.getByRole('status')).toContainText('JSON tuotu')
   await checkForm(page, original)
   for (const raw of ['{', '{"human_review":"false"}']) {
-    await page
-      .locator('input[type=file]')
-      .setInputFiles({
-        name: 'invalid.json',
-        mimeType: 'application/json',
-        buffer: Buffer.from(raw),
-      })
+    await page.locator('input[type=file]').setInputFiles({
+      name: 'invalid.json',
+      mimeType: 'application/json',
+      buffer: Buffer.from(raw),
+    })
     await expect(page.getByRole('status')).toContainText(/Tarkista|kelvollista/)
     await checkForm(page, original)
   }
@@ -264,7 +260,7 @@ test('DPIA-tulos näkyy ennen havaintoja ja vain nykyisen tarkistetun version tu
   await rules(page)
   const outcome = page.getByRole('region', { name: 'DPIA-seulonnan tulos' })
   await expect(outcome.getByRole('heading')).toHaveText('Selvät viitteet DPIA:n tarpeesta')
-  await expect(tab(page,1).locator('.needs-attention')).toContainText('Lakivaroitus')
+  await expect(tab(page, 1).locator('.needs-attention')).toContainText('Lakivaroitus')
   await expect(outcome.getByRole('link', { name: /GDPR/ })).toHaveAttribute('href', /#art_35$/)
   await expect(page.locator('.blockers')).toContainText('tunteiden päättelyn kielto')
   await page
@@ -272,12 +268,12 @@ test('DPIA-tulos näkyy ennen havaintoja ja vain nykyisen tarkistetun version tu
     .fill('Koetarkistus. Juristi selvittää käyttötarkoituksen ensin.')
   await page.getByRole('button', { name: 'Kirjaa tarkistus' }).click()
   await expect(page.locator('.print-only')).toContainText('Selvät viitteet DPIA:n tarpeesta')
-  await expect(tab(page,1).locator('.needs-attention')).toBeVisible()
+  await expect(tab(page, 1).locator('.needs-attention')).toBeVisible()
   await tab(page, 0).click()
   await page.locator('#purpose').fill('Uusi kuvaus')
   await tab(page, 1).click()
   await expect(outcome).toHaveCount(0)
-  await expect(tab(page,1).locator('.tab-notice')).toHaveCount(0)
+  await expect(tab(page, 1).locator('.tab-notice')).toHaveCount(0)
   await expect(page.locator('.print-only')).not.toContainText('Selvät viitteet DPIA:n tarpeesta')
   page.once('dialog', (d) => d.accept())
   await page.getByRole('button', { name: 'Uusi tapaus' }).click()
@@ -287,4 +283,53 @@ test('DPIA-tulos näkyy ennen havaintoja ja vain nykyisen tarkistetun version tu
   await expect(outcome.getByRole('heading')).toHaveText(
     'DPIA-tarvetta ei vielä voi arvioida luotettavasti',
   )
+})
+
+test('Sama lomake, itsenäinen vieritys ja säädettävät palstat kaikissa vaiheissa', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1440, height: 900 })
+  await page.goto('/')
+  await page.locator('#sample').selectOption('1')
+  await rules(page)
+  const form = page.getByRole('region', { name: 'Syötä lähtötiedot' })
+  const results = page.getByRole('region', { name: 'Arvioinnin tulokset' })
+  const assistant = page.getByRole('complementary', { name: 'Vaiheen avustaja' })
+  const dividers = page.getByRole('separator')
+  const width = () => form.evaluate((el) => el.clientWidth)
+  expect(await page.evaluate(() => document.documentElement.scrollHeight)).toBe(900)
+  const startWidth = await width()
+  const handle = (await dividers.first().boundingBox())!
+  await page.mouse.move(handle.x + handle.width / 2, handle.y + handle.height / 2)
+  await page.mouse.down()
+  await page.mouse.move(handle.x + 76, handle.y + handle.height / 2, { steps: 8 })
+  await page.mouse.up()
+  await expect.poll(width).toBeGreaterThan(startWidth + 45)
+  const assistantWidth = await assistant.evaluate((el) => el.clientWidth)
+  await dividers.last().focus()
+  await page.keyboard.press('ArrowLeft')
+  await expect
+    .poll(() => assistant.evaluate((el) => el.clientWidth))
+    .toBeGreaterThan(assistantWidth)
+  const now = await width()
+  const scroll = (pane: typeof form) => pane.evaluate((el) => el.scrollTop)
+  await results.evaluate((el) => {
+    el.scrollTop = 100
+  })
+  await form.evaluate((el) => {
+    el.scrollTop = 270
+  })
+  expect(await scroll(results)).toBe(100)
+  expect(await scroll(form)).toBe(270)
+  expect(await scroll(assistant)).toBe(0)
+  for (const i of [1, 2, 0]) {
+    await tab(page, i).click()
+    await expect(form.getByRole('heading', { name: 'Syötä lähtötiedot' })).toBeAttached()
+    await expect(form.locator('#service_name')).toHaveValue(examples[1].service_name!)
+    expect(await scroll(form)).toBe(270)
+    expect(await width()).toBe(now)
+    await expect(assistant.getByRole('heading')).toHaveText(
+      stages[(['intake', 'screen', 'risk'] as const)[i]].role,
+    )
+  }
 })
