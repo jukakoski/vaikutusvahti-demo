@@ -1,6 +1,6 @@
 # Vaikutusvahdin 100 tapauksen vertailukoe
 
-[Ensimmäisen ajon tulokset](../../docs/benchmark/RAPORTTI.md)
+[V2 ja päättelytasojen vertailu](../../docs/benchmark/RAPORTTI-V2.md) · [Ensimmäinen ajo](../../docs/benchmark/RAPORTTI.md)
 
 Jokainen `cases.jsonl`-tiedoston rivi on itsenäinen synteettinen lomake ja sille valittu arviointivaihe. `reference.jsonl` sisältää Codexin ennalta laatimat tavoitelöydökset, niiden perustelun, seulontatason ja osallistujahavainnon lähdekentän. Ensimmäinen pysyvä versio on Git-muutos `7711448`. Tapaukset eivät sisällä yksityisiä liitteitä.
 
@@ -76,7 +76,6 @@ Luokkien ulkopuoliset huomiot kirjataan sanallisesti. Oikeudellisen kokonaisarvi
 Aja sama jäädytetty sadan tapauksen aineisto ja sama julkinen laki-indeksi kahdesti samalla v2-koodilla, ensin asetuksella `VV_REASONING_EFFORT=low`, sitten `VV_REASONING_EFFORT=medium`. Käytä eri tuloshakemistoja. V1:n low-ajo on historiallinen vertailukohta. Luokittele v2:n tekstit sekoitetussa järjestyksessä ilman tietoa asetuksesta, tavoitelöydöksistä tai havaintokorteista. Säilytä virheet ja keskeneräiset työnkulut tuloksissa.
 
 Valitse oletukseksi hyväksymisrajat täyttävä asetus. Jos molemmat läpäisevät, suosi useampia täsmäosumia, tasatilanteessa pienempää laskennallista kustannusta ja sen jälkeen lyhyempää mediaanikestoa. Jos kumpikaan ei läpäise, pidä nykyinen low ja raportoi puutteet. Vertailu koskee samoja harjoitustapauksia, joilla puutteet havaittiin.
-
 
 Molemmilla tasoilla yksi vastaus hylättiin. Toisessa iteraatiossa käytetään low-asetusta ja samoja hyväksymisrajoja. Agentille näytetään lomakkeen suomenkieliset tilat. Se nimeää ristiriidan molemmat vastaukset ja saa yhden korjausyrityksen myös, jos vastaus ei läpäise muoto-, lähde- tai päätöstarkistusta. Pisteytä kaikki sata tapausta uudessa ajossa. Säilytä myös ensimmäisen iteraation molemmat tulokset.
 

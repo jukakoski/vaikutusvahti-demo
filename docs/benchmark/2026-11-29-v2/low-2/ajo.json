@@ -1,0 +1,12 @@
+{
+  "revision": "fe8d5f947ffd0b6864815baf6a22887f62833a5b",
+  "cases": "f205f745e9b9ac17395dbced5342af288f0bb28e542f8d46ec2eea6b9189c524",
+  "index": "9985bf8f7bfa1cdfcf9722e33594bdc6a934646161a80aea48c83810af416ebc",
+  "model": "anthropic/claude-haiku-5.5",
+  "reasoningEffort": "low",
+  "provider": "amazon-bedrock/eu-west-1",
+  "startUtc": "2026-11-29T11:47:01.007766+00:00",
+  "endUtc": "2026-11-29T11:49:58.225773+00:00",
+  "concurrency": 4,
+  "reference": "1b489c6f3e84185709d5f53f4648057f8db13367448786889ee3ef52d89ddfab"
+}

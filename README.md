@@ -40,7 +40,7 @@ Yksi asennettava plugin yhdistää koodipohjan DPIA-katselmuksen, suojatoimien a
 
 ## Testit ja rajat
 
-100 itsenäisen synteettisen tapauksen kokeessa verrattiin oikean mallin kirjoittamaa arviota ja sovelluksen rakenteisia havaintoja etukäteen kirjattuihin odotuksiin. Raportissa on osuvuus, puuttuvat ja ylimääräiset löydökset, kestot sekä kustannusarvio. [Benchmark-raportti](docs/benchmark/RAPORTTI.md) · [Uusinta-ajo ja ihmisen sokkoarviointi](tests/benchmark/README.md)
+100 itsenäisen synteettisen tapauksen kokeessa verrattiin oikean mallin kirjoittamaa arviota ja sovelluksen rakenteisia havaintoja etukäteen kirjattuihin odotuksiin. Raportissa on osuvuus, puuttuvat ja ylimääräiset löydökset, kestot sekä kustannusarvio. [Benchmark v2 ja päättelytasojen vertailu](docs/benchmark/RAPORTTI-V2.md) · [Ensimmäinen benchmark](docs/benchmark/RAPORTTI.md) · [Uusinta-ajo ja ihmisen sokkoarviointi](tests/benchmark/README.md)
 
 Codex toteutti sovelluksen, itse kirjoitetut esimerkit ja testit. TypeScript, Next.js, React ja shadcn/ui:n Radix-välilehdet muodostavat käyttöliittymän. Mastra hoitaa lähdehaun ja varsinaisen malliarvion palvelimella. GitHub Actions ajaa lintin, tyypityksen, yksikkö- ja selaintestit, riippuvuusauditoinnin, Semgrepin sekä Gitleaksin Git-historialle ja Pages-koosteelle. Yksityisen tiedoston ja muistiinpanon tuontikoe ajetaan vain paikallisesti antamalla testiprosessille `VV_TEST_CASE` ja `VV_TEST_NOTE`. [Tarkistusten ajohistoria](https://github.com/jukakoski/vaikutusvahti-demo/actions)
 
