@@ -1,0 +1,9 @@
+{
+  "mcpServers": {
+    "vaikutusvahti": {
+      "type": "http",
+      "url": "https://vaikutusvahti.aisoft.fi/api/mcp",
+      "bearer_token_env_var": "VAIKUTUSVAHTI_MCP_TOKEN"
+    }
+  }
+}

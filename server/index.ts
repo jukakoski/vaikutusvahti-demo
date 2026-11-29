@@ -57,7 +57,12 @@ function rank(text: string, words: Set<string>) {
   for (const w of terms(text)) if (words.has(w)) score++
   return score
 }
-export function searchIndex(index: Index, idea: Idea, stage: Stage, rows: Finding[]): IndexedRef[] {
+export function searchIndex(
+  index: Index,
+  idea: Idea,
+  stage: Stage,
+  rows: Pick<Finding, 'source' | 'title'>[],
+): IndexedRef[] {
   const words = terms(
     [
       idea.purpose,
@@ -103,4 +108,37 @@ export function searchIndex(index: Index, idea: Idea, stage: Stage, rows: Findin
       topic: targeted.get(d.id),
     }
   })
+}
+
+// IDs in the public index carry the official act and section independently of its translated heading.
+export const indexedActs = {
+  gdpr: 'eu:02016R0679-20160504',
+  'ai-act': 'eu:02024R1689-20260727',
+  ...Object.fromEntries(
+    [
+      '2003/434',
+      '2004/759',
+      '2023/703',
+      '2019/906',
+      '2018/1050',
+      '1999/621',
+      '2014/1325',
+      '1986/609',
+      '2016/1397',
+      '2025/124',
+    ].map((code) => [code, 'fi:' + code]),
+  ),
+}
+export function lookupProvision(index: Index, act: string, section: string): IndexedRef[] {
+  const prefix = (indexedActs as Record<string, string>)[act]
+  if (!Object.hasOwn(indexedActs, act) || !/^[1-9]\d{0,2}[a-z]?$/.test(section)) return []
+  return index.documents
+    .filter(
+      (d) =>
+        d.kind === 'law' &&
+        (d.id === prefix + ':' + section ||
+          (d.id.startsWith(prefix + ':') &&
+            d.id.split(':').at(-1)?.split('__').at(-1) === 'sec_' + section)),
+    )
+    .map(({ text, ...ref }) => ({ ...ref, excerpt: text.slice(0, 950) }))
 }

@@ -1,0 +1,14 @@
+#!/bin/sh
+# Keep the credential out of command arguments, shell history, and the plugin package.
+set -eu
+if [ -z "${VAIKUTUSVAHTI_MCP_TOKEN:-}" ]; then
+  token_file="${XDG_CONFIG_HOME:-$HOME/.config}/vaikutusvahti/mcp-token"
+  if [ ! -r "$token_file" ]; then
+    echo 'Vaikutusvahdin MCP-tunnistetta ei löydy. Katso mcp/README.md.' >&2
+    exit 1
+  fi
+  VAIKUTUSVAHTI_MCP_TOKEN=$(cat "$token_file")
+  export VAIKUTUSVAHTI_MCP_TOKEN
+fi
+if [ "$#" -eq 0 ]; then set -- codex; fi
+exec "$@"

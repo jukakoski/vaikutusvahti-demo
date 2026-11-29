@@ -66,6 +66,29 @@ services:
       retries: 3
       start_period: 5s
 
+  mcp:
+    image: vaikutusvahti-mcp:${VV_IMAGE_TAG:-demo}
+    build:
+      context: .
+      target: mcp
+    networks: [search]
+    depends_on:
+      rag:
+        condition: service_healthy
+    environment:
+      VV_RAG_URL: http://rag:8080
+      VV_MCP_TOKEN_SHA256: ${VV_MCP_TOKEN_SHA256:-}
+    restart: unless-stopped
+    init: true
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ['no-new-privileges:true']
+    healthcheck:
+      test: ['CMD', 'node', '-e', "fetch('http://127.0.0.1:8081/healthz').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 20s
+      timeout: 4s
+      retries: 3
+
   https:
     image: caddy:2-alpine
     profiles: [https]

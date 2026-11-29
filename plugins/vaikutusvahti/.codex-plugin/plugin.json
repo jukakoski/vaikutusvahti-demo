@@ -1,0 +1,13 @@
+{
+  "name": "vaikutusvahti",
+  "version": "1.0.0",
+  "description": "Arvioi sovelluksen henkilötietojen käsittelyä, seuloo DPIA-tarvetta ja hakee tarkistettavat lakiviitteet.",
+  "skills": "./skills/",
+  "mcpServers": "./codex.mcp.json",
+  "interface": {
+    "displayName": "Vaikutusvahti",
+    "shortDescription": "Koodipohjan DPIA-katselmus ja lakilähteet",
+    "category": "Productivity",
+    "defaultPrompt": ["Arvioi tämän projektin DPIA-tarve. Näytä koodiviitteet, lainkohdat ja ihmisen tarkistettavat asiat."]
+  }
+}

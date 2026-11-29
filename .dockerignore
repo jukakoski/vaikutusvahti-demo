@@ -27,3 +27,7 @@ server/start.ts
 
 !cloud/auth.ts
 !cloud/proxy.ts
+
+!mcp/
+!mcp/package*.json
+!mcp/*.mjs

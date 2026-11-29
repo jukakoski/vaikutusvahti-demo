@@ -4,6 +4,10 @@ updates:
     directory: /
     schedule: { interval: weekly, timezone: Europe/Helsinki }
     open-pull-requests-limit: 3
+  - package-ecosystem: npm
+    directory: /mcp
+    schedule: { interval: weekly, timezone: Europe/Helsinki }
+    open-pull-requests-limit: 3
   - package-ecosystem: pip
     directory: /scripts
     schedule: { interval: weekly, timezone: Europe/Helsinki }

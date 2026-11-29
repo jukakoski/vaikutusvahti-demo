@@ -1,0 +1,9 @@
+{
+  "name": "vaikutusvahti-tools",
+  "metadata": {"description":"Vaikutusvahdin koodipohjan DPIA-työkalut."},
+  "owner": { "name": "Vaikutusvahti-demo" },
+  "plugins": [{
+    "name": "vaikutusvahti", "source": "./plugins/vaikutusvahti",
+    "description": "Koodipohjan DPIA-katselmus julkisilla lakiviitteillä."
+  }]
+}

@@ -34,6 +34,10 @@ Avaa [paikallinen työpöytä](http://127.0.0.1:4181/). Anna OpenRouter-avain om
 
 Malli on lukittu tunnukseen `anthropic/claude-haiku-5.5`, OpenRouterin yleiseen yhdyskäytävään ja tarjoajaan `amazon-bedrock/eu-west-1`. Varareitit on estetty. [OpenRouterin EU-mallin päätepisteet](https://eu.openrouter.ai/api/v1/models/anthropic/claude-haiku-5.5/endpoints)
 
+## Vaikutusvahti Codexiin ja Claude Codeen
+
+Yksi asennettava plugin yhdistää koodipohjan DPIA-katselmuksen, suojatoimien arvioinnin ja MCP-yhteyden julkiseen lakihakuun. [Asennus ja käyttö](mcp/README.md)
+
 ## Testit ja rajat
 
 100 itsenäisen synteettisen tapauksen kokeessa verrattiin oikean mallin kirjoittamaa arviota ja sovelluksen rakenteisia havaintoja etukäteen kirjattuihin odotuksiin. Raportissa on osuvuus, puuttuvat ja ylimääräiset löydökset, kestot sekä kustannusarvio. [Benchmark-raportti](docs/benchmark/RAPORTTI.md) · [Uusinta-ajo ja ihmisen sokkoarviointi](tests/benchmark/README.md)

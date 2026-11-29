@@ -3,7 +3,8 @@ import { readFile } from 'node:fs/promises'
 import { fromProfile } from '../src/profile.ts'
 import { stages, type Stage } from '../src/case.ts'
 import { assess } from '../src/review.ts'
-import { searchIndex, type Index } from './index.ts'
+import { sources, type SourceId } from '../src/sources.ts'
+import { indexedActs, lookupProvision, searchIndex, type Index } from './index.ts'
 const directory = process.env.VV_RAG_INDEX_DIR
 async function loadIndex(): Promise<Index> {
   const bundled = new URL('./public-law.json', import.meta.url)
@@ -35,7 +36,7 @@ const server = createServer(async (req, res) => {
     return reply(200, { documents: index.documents.length })
   if (
     req.method !== 'POST' ||
-    req.url !== '/search' ||
+    (req.url !== '/search' && req.url !== '/lookup') ||
     req.headers['content-type'] !== 'application/json'
   )
     return reply(404, { error: 'Tuntematon lähdehaku.' })
@@ -48,6 +49,31 @@ const server = createServer(async (req, res) => {
       chunks.push(chunk)
     }
     const query = JSON.parse(Buffer.concat(chunks).toString('utf8'))
+    if (req.url === '/lookup') {
+      if (
+        query &&
+        Object.keys(query).sort().join() === 'act,section' &&
+        typeof query.act === 'string' &&
+        Object.hasOwn(indexedActs, query.act) &&
+        typeof query.section === 'string' &&
+        /^[1-9]\d{0,2}[a-z]?$/.test(query.section)
+      ) {
+        return reply(200, lookupProvision(index, query.act, query.section))
+      }
+      if (
+        !query ||
+        Object.keys(query).join() !== 'topic' ||
+        typeof query.topic !== 'string' ||
+        !Object.hasOwn(sources, query.topic)
+      )
+        return reply(400, { error: 'Tuntematon lakiaihe.' })
+      const source = query.topic as SourceId
+      const hits = searchIndex(index, {}, 'screen', [{ source, title: sources[source].text }])
+      return reply(
+        200,
+        hits.filter((h) => h.kind === 'law' && h.topic === source),
+      )
+    }
     if (
       Object.keys(query).sort().join() !== 'profile,stage' ||
       typeof query.stage !== 'string' ||
@@ -65,5 +91,6 @@ const server = createServer(async (req, res) => {
     return reply(400, { error: 'Tarkista hakuprofiili.' })
   }
 })
+server.once('listening', () => process.send?.({ address: server.address() }))
 server.requestTimeout = 10000
 server.listen(Number(process.env.VV_RAG_PORT || 8080), process.env.VV_RAG_HOST || '127.0.0.1')

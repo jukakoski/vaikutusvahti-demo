@@ -1,0 +1,13 @@
+{
+  "name": "vaikutusvahti",
+  "author": {"name":"Vaikutusvahti-demo"},
+  "version": "1.0.0",
+  "description": "Koodipohjan DPIA-katselmus, suojatoimet ja julkinen lakihaku.",
+  "mcpServers": {
+    "vaikutusvahti": {
+      "type": "http",
+      "url": "https://vaikutusvahti.aisoft.fi/api/mcp",
+      "headers": { "Authorization": "Bearer ${VAIKUTUSVAHTI_MCP_TOKEN}" }
+    }
+  }
+}

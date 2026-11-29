@@ -54,6 +54,7 @@ const additionalConcepts = [
   'qualifiedRisk',
   'significantEffect',
 ]
+export const profileConcepts = [...Object.keys(concepts), ...additionalConcepts]
 export function conceptTags(idea: Idea): Concept[] {
   const text = Object.values(idea)
     .flat()
@@ -129,10 +130,7 @@ export function fromProfile(input: unknown): Idea {
   if (
     !Array.isArray(p.concepts) ||
     p.concepts.length > Object.keys(concepts).length + additionalConcepts.length ||
-    p.concepts.some(
-      (k) =>
-        typeof k !== 'string' || (!Object.hasOwn(concepts, k) && !additionalConcepts.includes(k)),
-    )
+    p.concepts.some((k) => typeof k !== 'string' || !profileConcepts.includes(k))
   )
     throw Error('Virheellinen aiheluokka.')
   const idea: Idea = {}

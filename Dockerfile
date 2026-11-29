@@ -7,6 +7,18 @@ ENV VV_RAG_HOST=0.0.0.0 VV_RAG_PORT=8080
 USER node
 CMD ["node","server/rag-service.ts"]
 
+FROM node:24.22.1-bookworm-slim AS mcp
+WORKDIR /app
+COPY mcp/package.json mcp/package-lock.json ./mcp/
+RUN npm ci --prefix mcp --omit=dev --ignore-scripts
+COPY mcp/*.mjs ./mcp/
+COPY src ./src
+COPY server/request-evidence.ts server/index.ts ./server/
+COPY package.json ./
+ENV NODE_ENV=production VV_MCP_HOST=0.0.0.0 VV_MCP_PORT=8081
+USER node
+CMD ["node", "mcp/start.mjs"]
+
 FROM node:24.22.1-bookworm-slim AS build
 WORKDIR /app
 ENV NEXT_TELEMETRY_DISABLED=1
