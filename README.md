@@ -4,6 +4,12 @@ Vaikutusvahti on prototyyppi (PoC), joka auttaa tietosuoja-asiantuntijaa arvioim
 
 Demossa arvioija kuvaa synteettisen tapauksen. Työkalu tunnistaa puuttuvia ja ristiriitaisia lähtötietoja, seuloo tietosuojan vaikutustenarvioinnin (DPIA) tarvetta ja luonnostelee suojatoimia tunnistetuille riskeille. Vaikutusvahdin tekoälyavustaja perustelee havaintoja ja esittää tarkentavan kysymyksen. Rekisterinpitäjä vastaa lopullisesta päätöksestä.
 
+## Demovideo
+
+<a href="https://www.youtube.com/watch?v=Dg_bjC-Xi9I"><img src="https://i.ytimg.com/vi/Dg_bjC-Xi9I/maxresdefault.jpg" alt="Katso Vaikutusvahdin demovideo YouTubessa" width="640"></a>
+
+[▶ Katso YouTubessa (4:56)](https://www.youtube.com/watch?v=Dg_bjC-Xi9I)
+
 ## Kokeile kolmessa minuutissa
 
 Avaa sovellus ja kirjaudu demon salasanalla. [vaikutusvahti.aisoft.fi](https://vaikutusvahti.aisoft.fi/)
