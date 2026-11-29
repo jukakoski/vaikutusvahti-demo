@@ -1,12 +1,14 @@
 # Vaikutusvahti
 
-Tietosuoja-asiantuntijan työpöytä synteettisen idean alustavaan arviointiin. Haastattelussa itsenäisesti arvioitava minimidemo on lähtötietojen keruu ja puutteiden tunnistus. Seulonta sekä riskien ja suojatoimien luonnostelu ovat kokeiltavia jatkovaiheita. Ihminen tarkistaa lähteet ja perustelee seuraavan toimen. Rekisterinpitäjä vastaa päätöksestä.
+Vaikutusvahti on prototyyppi (PoC), jolla tietosuoja-asiantuntija voi arvioida tekoälyn suunniteltua käyttötapaa. Demossa kuvataan synteettinen tapaus. Työkalu tunnistaa puuttuvia ja ristiriitaisia lähtötietoja, seuloo tietosuojan vaikutustenarvioinnin (DPIA) tarvetta ja luonnostelee suojatoimia tunnistetuille riskeille.
+
+Arvioija voi avata havaintoon liittyvän lainkohdan, kirjata perustellun jatkotoimen ja tulostaa tarkistetun yhteenvedon. Rekisterinpitäjä vastaa lopullisesta päätöksestä.
 
 [Avaa GitHub Pagesin staattinen demo](https://jukakoski.github.io/vaikutusvahti-demo/)
 
 ## Tekninen kuvaus
 
-GitHub Pagesissa voit tehdä koko harjoituksen selaimessa sääntöjen avulla. UpCloudissa sama React-työpöytä saa lisäksi mallin kirjoittaman perustelun ja tarkentavan kysymyksen. Paikallisessa versiossa arvioinnin hoitaa oman koneen Node.js-palvelin, joka voi hakea lähteitä myös paikallisista PDF-liitteistä. [Paikallinen käynnistys](#paikallinen-täysi-versio) · [CI/CD ja julkaisun tarkistukset](#cicd-ja-julkaisun-tarkistukset)
+GitHub Pagesissa kaikki kolme arviointivaihetta toimivat selaimessa sääntöjen avulla. UpCloudissa sama React-työpöytä saa lisäksi mallin kirjoittaman perustelun ja tarkentavan kysymyksen. Paikallisessa versiossa arvioinnin hoitaa oman koneen Node.js-palvelin, joka voi hakea lähteitä myös paikallisista PDF-liitteistä. [Paikallinen käynnistys](#paikallinen-täysi-versio) · [CI/CD ja julkaisun tarkistukset](#cicd-ja-julkaisun-tarkistukset)
 
 ### UpCloudin arkkitehtuuri ja tietovirrat
 
@@ -71,7 +73,7 @@ npm run build
 npm start
 ```
 
-Avaa [paikallinen työpöytä](http://127.0.0.1:4181/). Anna OpenRouter-avain omassa päätteessä komennolla `npm run avain` tai aseta palvelinprosessin `OPENROUTER_API_KEY`. Paikallinen avaintiedosto luodaan käyttöoikeudella 0600. Käytä vain harjoitustietoja.
+Avaa [paikallinen työpöytä](http://127.0.0.1:4181/). Anna OpenRouter-avain omassa päätteessä komennolla `npm run avain` tai aseta palvelinprosessin `OPENROUTER_API_KEY`. Paikallinen avaintiedosto luodaan käyttöoikeudella 0600. Käytä vain synteettisiä tapauksia.
 
 **Paikallinen lähdekirjasto.** Asenna Python 3.10+ ja `python3 -m pip install -r scripts/requirements.txt` omaan virtuaaliympäristöön. Aseta `.env.local`-tiedostoon `VV_LEGAL_PDF` ja `VV_ETHICS_PDF` paikallisten PDF-tiedostojen absoluuttisiksi poluiksi. Tarvittaessa aseta `VV_PYTHON` virtuaaliympäristön Pythonin poluksi. Aja `npm run index` ja käynnistä palvelin uudelleen. Indeksointi lukee eettisen liitteen julkiset viitelinkit, ajantasaiset Finlex-pykälät sekä EU:n julkaisutoimiston lakitekstit. Indeksi sijaitsee tämän koneen ohitetussa `.local-data`-hakemistossa. Liitesivut luetaan muistiin käynnistettäessä. [Lähdehaun ja mallireitin toteutus](ADR.md)
 
@@ -83,7 +85,7 @@ Codex toteutti sovelluksen, itse kirjoitetut esimerkit ja testit. TypeScript, Ne
 
 **Toteutunut koestus 29.11.2026.** Kaikki kolme vaihetta suoritettiin oikealla Haiku 5.5 -mallilla. UpCloudin selaintestissä uusi synteettinen idea sai kolme HTTP 200 -vastausta ja kolme avattavaa lakiviitettä. Verkkopyynnöistä tarkastettiin, että lomakkeen vapaa koeteksti jäi selaimeen. Ihmistarkistukset näkyivät PDF-tulosteessa 3/3. Erillisessä paikallisessa testissä verrattiin tuonnin kaikkia 18 arvoa alkuperäiseen tiedostoon. Mallireitin ensitestissä erillinen EU-yhdyskäytävä vaati toisen tilaustason ja lyhyt tulosteraja katkaisi vastauksia. Nykyinen reitti ja tulosteraja koestettiin korjausten jälkeen. Testi osoittaa teknisen toiminnan. Mallin oikeudellista osumatarkkuutta ei mitattu.
 
-Suurin riski on liian varma arvio niukasta kuvauksesta. Sanastohaku voi ohittaa merkityksen tai löytää epärelevantin kohdan. Malli voi tulkita oikeankin lähteen väärin. Rooli ja tarkistus ovat harjoituksen omia kirjauksia. Seuraavassa kokeessa riippumaton tietosuoja-asiantuntija vertaisi varoituksia ja perusteluja omiin arvioihinsa sekä mittaisi puuttuvien kriittisten havaintojen osuuden.
+Suurin riski on liian varma arvio niukasta kuvauksesta. Sanastohaku voi ohittaa merkityksen tai löytää epärelevantin kohdan. Malli voi tulkita oikeankin lähteen väärin. Demossa käyttäjä valitsee tarkistajan roolin ja kirjaa perustelun itse. Seuraavassa kokeessa riippumaton tietosuoja-asiantuntija vertaisi varoituksia ja perusteluja omiin arvioihinsa sekä mittaisi puuttuvien kriittisten havaintojen osuuden.
 
 ## Docker Compose
 
@@ -141,4 +143,4 @@ Watchtower käyttää Dockerin hallintaliitäntää, mikä antaa sille laajat oi
 
 Dependabot tarkistaa viikoittain npm-, Python-, Docker-, Compose- ja GitHub Actions -riippuvuudet. Ylläpitäjä voi avata hälytyksestä tai päivitysehdotuksesta tiketin, liittää siihen korjattavan version ja antaa työn agentille. Muutosehdotukset käyvät läpi saman laatu- ja tietoturvatarkistuksen. [Riippuvuuksien päivitysehdotukset](https://github.com/jukakoski/vaikutusvahti-demo/pulls?q=is%3Apr+author%3Aapp%2Fdependabot)
 
-Harjoitusdemon ylätunnisteessa näkyy hyvinvointialueen julkisella verkkosivustolla käyttämä tunnus alkuperäisissä väreissään. [Päijät-Hämeen hyvinvointialue](https://paijatha.fi/)
+Demon ylätunnisteessa näkyy hyvinvointialueen julkisella verkkosivustolla käyttämä tunnus alkuperäisissä väreissään. [Päijät-Hämeen hyvinvointialue](https://paijatha.fi/)
