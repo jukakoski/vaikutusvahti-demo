@@ -4,12 +4,10 @@ Vaikutusvahti on prototyyppi (PoC), jolla tietosuoja-asiantuntija voi arvioida t
 
 ## Kokeile kolmessa minuutissa
 
-**UpCloud-sovellus** käyttää kirjautumista, RAG-lähdehakua ja OpenRouterin kautta kutsuttavaa tekoälyavustajaa. [Avaa sovellus ja kirjaudu](https://vaikutusvahti.aisoft.fi/)
-
-**GitHub Pages -sääntödemo** aukeaa ilman salasanaa. Se tekee arvioinnin selaimessa sääntöjen ja mukana tulevien lakiviitteiden avulla. [Kokeile sääntödemoa](https://jukakoski.github.io/vaikutusvahti-demo/)
+Avaa sovellus ja kirjaudu demon salasanalla. [vaikutusvahti.aisoft.fi](https://vaikutusvahti.aisoft.fi/)
 
 1. Valitse **Harjoitustapaus**-valikosta **Vuoron tunnetulkki**. Tässä esimerkissä työnantaja haluaa päätellä työntekijöiden tunteita kamerakuvasta.
-2. Paina **Arvioi lähtötiedot** (Pagesissa **Arvioi lähtötiedot · sääntöarvio**). Etsi tuloksista lakivaroitus **Selvitä tunteiden päättelyn kielto** ja avaa sen lainkohta.
+2. Paina **Arvioi lähtötiedot**. Etsi tuloksista lakivaroitus **Selvitä tunteiden päättelyn kielto** ja avaa sen lainkohta.
 3. Valitse **Arvioijan rooli**. Kirjoita **Perustelu ja jatkotoimi** -kenttään, mitä tapauksessa pitäisi selvittää, ja paina **Kirjaa tarkistus**. Voit nyt tulostaa tarkistetun yhteenvedon.
 
 <details>
@@ -23,16 +21,17 @@ Vaikutusvahti on prototyyppi (PoC), jolla tietosuoja-asiantuntija voi arvioida t
 
 ## Tekninen kuvaus
 
-GitHub Pagesissa kaikki kolme arviointivaihetta toimivat selaimessa sääntöjen avulla. UpCloudissa sama React-työpöytä saa lisäksi mallin kirjoittaman perustelun ja tarkentavan kysymyksen. Paikallisessa versiossa arvioinnin hoitaa oman koneen Node.js-palvelin, joka voi hakea lähteitä myös paikallisista PDF-liitteistä. [Paikallinen käynnistys](#paikallinen-täysi-versio) · [CI/CD ja julkaisun tarkistukset](#cicd-ja-julkaisun-tarkistukset)
+UpCloudissa React-työpöytä näyttää sääntöjen tunnistamat havainnot, mallin kirjoittaman perustelun ja tarkentavan kysymyksen. Paikallisessa versiossa arvioinnin hoitaa oman koneen Node.js-palvelin, joka voi hakea lähteitä myös paikallisista PDF-liitteistä. [Paikallinen käynnistys](#paikallinen-täysi-versio) · [CI/CD ja julkaisun tarkistukset](#cicd-ja-julkaisun-tarkistukset)
 
 ### UpCloudin arkkitehtuuri ja tietovirrat
 
-Docker Compose ajaa UpCloudissa kolmea sovelluskonttia. HTTPS-välityspalvelin ohjaa ulkoiset pyynnöt web-konttiin. Web tavoittaa sekä OpenRouterin että sisäverkon palvelut. MCP- ja RAG-kontit ovat vain Composen sisäisessä `search`-verkossa. [Konttikuvien rakennus](Dockerfile) · [Palvelut ja verkot](compose.yaml)
+Kun arvioija avaa osoitteen `vaikutusvahti.aisoft.fi`, nginx vastaanottaa HTTPS-pyynnön ja välittää sen UpCloud-palvelimen web-kontille. Myös koodiavustajan pyynnöt polkuun `/api/mcp` kulkevat nginxin kautta. Docker Compose ajaa UpCloudissa kolmea sovelluskonttia. Web tavoittaa sekä OpenRouterin että sisäverkon palvelut. MCP- ja RAG-kontit ovat vain Composen sisäisessä `search`-verkossa. [Konttikuvien rakennus](Dockerfile) · [Palvelut ja verkot](compose.yaml)
 
 ```mermaid
 flowchart TB
-    browser["Arvioijan selain"] -->|"/api/assess · istunto"| web
-    client["Codex tai Claude Code"] -->|"/api/mcp · bearer-tunniste"| web
+    browser["Arvioijan selain"] -->|"/api/assess · istunto"| proxy["nginx<br/>vaikutusvahti.aisoft.fi"]
+    client["Codex tai Claude Code"] -->|"/api/mcp · bearer-tunniste"| proxy
+    proxy -->|"välittää pyynnön"| web
     subgraph host["UpCloud"]
         web["Web-kontti<br/>Next.js ja Mastra"] -->|"välittää MCP-kutsun"| mcp["MCP-kontti<br/>Koodiavustajan työkalut"]
         web -->|"arvion lähdehaku"| rag["RAG-kontti<br/>Sisäinen lähdehaku"]
@@ -105,7 +104,7 @@ python3 scripts/configure-host.py --https-host oma.verkkotunnus.fi
 docker compose up -d --build --wait
 ```
 
-Ohjaa oma HTTPS-välityspalvelin web-palvelun porttiin 3000 ja välitä alkuperäinen Host sekä X-Forwarded-Proto. Osoita domainin DNS välityspalvelimeen. Vaihtoehtoisesti asennus voi hoitaa varmenteen itse. Anna tällöin asetuskomennolle lisäksi `--own-proxy` ja ohjaa domainin portit 80 ja 443 tälle koneelle. UpCloudin demopalvelin käyttää alla kuvattua automaattista julkaisua.
+UpCloud-demossa nginx välittää pyynnöt web-palvelulle. Omassa asennuksessa ohjaa HTTPS-välityspalvelin web-palvelun porttiin 3000, välitä alkuperäinen `Host` ja `X-Forwarded-Proto` ja osoita verkkotunnuksen DNS välityspalvelimeen. Vaihtoehtoisesti oma asennus voi hoitaa varmenteen itse. Anna tällöin asetuskomennolle lisäksi `--own-proxy` ja ohjaa domainin portit 80 ja 443 tälle koneelle. UpCloudin demopalvelin käyttää alla kuvattua automaattista julkaisua.
 
 ### Julkisen RAG-indeksin päivitys
 
@@ -129,7 +128,7 @@ flowchart TB
     quality["Laatu ja selaintestit"] --> security["Tietoturvatarkistukset"]
     security -->|"main"| images["Kolmen konttikuvan rakennus ja koekäyttö"]
     images --> registry["Kuvat GitHub Container Registryyn"]
-    registry --> pages["Actions julkaisee staattisen Pages-demon"]
+    registry --> pages["Actions julkaisee erillisen Pages-koosteen"]
     registry --> watch["UpCloudin Watchtower hakee muuttuneet kuvat"]
 ```
 
