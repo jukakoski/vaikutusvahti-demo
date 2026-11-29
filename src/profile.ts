@@ -47,7 +47,7 @@ export type Concept =
   | 'qualifiedRisk'
   | 'significantEffect'
 const additionalConcepts = [
-  ...participantFields.map(([tag]) => tag),
+  ...participantFields.flatMap(([child, , support]) => [child, support]),
   'children',
   'largeScope',
   'publicMonitoring',
@@ -68,7 +68,7 @@ export function conceptTags(idea: Idea): Concept[] {
     tags.push('largeScope')
   const purpose = idea.purpose ?? ''
   if (
-    /oikeusvaikut|merkittävä.{0,18}vaikut|avustu|etuus|luotto|lainahakemu|irtisano|rekrytoi|hoitoon pääs/i.test(
+    /oikeusvaikut|merkittävä.{0,18}vaikut|avustu|etuu|luotto|lainahakemu|irtisano|rekrytoi|hoitoon pääs/i.test(
       purpose,
     )
   )

@@ -1,4 +1,4 @@
-import { childEvidenceField } from './participants.ts'
+import { childEvidenceField, supportEvidenceField } from './participants.ts'
 import { fields, type Key } from './case.ts'
 import type { Profile } from './profile.ts'
 
@@ -63,6 +63,12 @@ export function screenProfile(profile: Profile): Screening {
       states.get('vulnerable_data_subjects') === 'no'
         ? 'Osallistujien kuvaus viittaa lapsiin, mutta haavoittuvuutta koskeva valinta on Ei. Tarkista ristiriita ennen ratkaisun kirjaamista.'
         : 'Osallistujien kuvaus viittaa lapsiin. Haavoittuvuutta koskeva valinta puuttuu.',
+    )
+    if (!clarify.includes('Haavoittuvassa asemassa olevia'))
+      clarify.push('Haavoittuvassa asemassa olevia')
+  } else if (supportEvidenceField(concepts) && !yes('vulnerable_data_subjects')) {
+    reasons.push(
+      'Kuvaus viittaa tuen tarpeeseen tai riippuvuussuhteeseen. Selvitä, pystyykö osallistuja käyttämään oikeuksiaan.',
     )
     if (!clarify.includes('Haavoittuvassa asemassa olevia'))
       clarify.push('Haavoittuvassa asemassa olevia')

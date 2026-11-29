@@ -145,6 +145,15 @@ export function modelInput(idea: Idea, rows: Finding[], profile: Profile = makeP
 function participantInstruction(rows: Finding[]) {
   const finding = rows.find((r) => r.field === 'vulnerable_data_subjects' && needsAttention(r))
   if (!finding) return
+  if (finding.id.startsWith('support-'))
+    return (
+      finding.title +
+      '. ' +
+      finding.detail +
+      ' ' +
+      finding.task +
+      ' Kohdenna arvio kuvattuun tuen tarpeeseen tai riippuvuussuhteeseen. Ikä, diagnoosi ja oikeudellinen asema vaativat erillisen näytön.'
+    )
   if (finding.id === 'children-conflict')
     return 'Lasten osallistuminen on kuvattu ja haavoittuvuuden valinta on Ei. Nimeä ristiriidan kaksi kenttää ja pyydä vastuuhenkilöä korjaamaan valinta tai osallistujien kuvaus.'
   if (finding.id === 'children-unset')
@@ -181,7 +190,7 @@ export function validateAnswer(answer: string, rows: Finding[]): ModelReview {
     const text = x.analysis + ' ' + x.question
     const mentionsChildren = /laps|laste|alaikäi/i.test(text)
     if (
-      (participant.relatedField && !mentionsChildren) ||
+      (participant.relatedField && !participant.id.startsWith('support-') && !mentionsChildren) ||
       (participant.id === 'children-conflict' &&
         !/ristiri|ristissä|eriävä|valittu ei|ei-valin/i.test(text))
     ) {

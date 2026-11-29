@@ -1,4 +1,4 @@
-import { childEvidenceField, participantTags } from './participants.ts'
+import { childEvidenceField, supportEvidenceField, participantTags } from './participants.ts'
 import { makeProfile, signals, type Profile } from './profile.ts'
 export { signals } from './profile.ts'
 import { screenProfile, screeningTitles, type Screening } from './screening.ts'
@@ -146,6 +146,40 @@ export function participantFinding(
         'Jos lasten henkilötietoja käsitellään, valitse Kyllä. Jos kuvaus koskee vain aikuisia, täsmennä osallistujien kuvaus. Aja arvio uudelleen.',
       ),
       relatedField,
+    }
+  }
+  const support = supportEvidenceField(tags)
+  if (!relatedField && support) {
+    const confirmed = selected === true
+    const missing = selected === undefined
+    const stageTask = {
+      intake:
+        'Nimeä tuen järjestäjä ja kuvaa, miten osallistuja saa apua tietojensa tarkistamiseen.',
+      screen:
+        'Arvioi, voiko henkilö vastustaa käsittelyä ja saada virheen oikaistua. Kirjaa vaikutus DPIA-seulontaan.',
+      risk: 'Testaa avustettu korjauspyyntö ja kirjaa, saako osallistuja apua ajoissa.',
+    }
+    return {
+      ...row(
+        confirmed ? 'support-protection' : missing ? 'support-unset' : 'support-check',
+        confirmed ? 'Mahdollinen riski' : missing ? 'Puuttuva tieto' : 'Tarkistettava',
+        confirmed
+          ? 'Varmista avun saatavuus'
+          : missing
+            ? 'Täydennä osallistujan tuen tarvetta koskeva valinta'
+            : 'Tarkista tuen tarve ja Ei-valinta',
+        'Kohta ”' +
+          fields.find(([k]) => k === support)![1] +
+          '” viittaa avuntarpeeseen tai riippuvuussuhteeseen. Haavoittuvuuden valinta on ' +
+          (confirmed ? 'Kyllä.' : missing ? 'antamatta.' : 'Ei.'),
+        field,
+        confirmed ? 'transparency' : 'dpia',
+        stage === 'screen' ? 'Rekisterinpitäjä' : 'Palvelun omistaja',
+        confirmed
+          ? stageTask[stage]
+          : 'Selvitä, miten osallistuja voi käyttää oikeuksiaan. Täydennä valinta tai perustele kuvaus ja arvioi tapaus uudelleen.',
+      ),
+      relatedField: support,
     }
   }
   if (selected !== true) return
