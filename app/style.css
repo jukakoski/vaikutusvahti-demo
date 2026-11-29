@@ -695,3 +695,15 @@ footer {
 .access input {
   margin-top: 5px;
 }
+@media print {
+  .print-result ul {
+    padding-left: 15pt;
+  }
+  .print-result li {
+    margin: 3pt 0;
+    break-inside: avoid;
+  }
+  .print-result p {
+    margin: 5pt 0;
+  }
+}

@@ -25,7 +25,8 @@ export async function loadIndex(): Promise<Index> {
   try {
     return JSON.parse(await readFile(new URL('../.local-data/index.json', import.meta.url), 'utf8'))
   } catch (e) {
-    if ((e as NodeJS.ErrnoException).code === 'ENOENT') return JSON.parse(await readFile(new URL('./public-law.json', import.meta.url), 'utf8'))
+    if ((e as NodeJS.ErrnoException).code === 'ENOENT')
+      return JSON.parse(await readFile(new URL('./public-law.json', import.meta.url), 'utf8'))
     throw e
   }
 }

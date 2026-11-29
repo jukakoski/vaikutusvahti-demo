@@ -127,7 +127,10 @@ export default function Workspace() {
   async function run(s: Stage, useAI: boolean) {
     if (busyRef.current) return
     if (hosted && useAI && !window.isSecureContext) {
-      setErrors(old => ({...old, [s]: 'Käytä AI-arvioon HTTPS-osoitetta tai paikallista SSH-tunnelia. Käyttökoodia ei lähetetty.'}))
+      setErrors((old) => ({
+        ...old,
+        [s]: 'Käytä AI-arvioon HTTPS-osoitetta tai paikallista SSH-tunnelia. Käyttökoodia ei lähetetty.',
+      }))
       return
     }
     const current = version.current

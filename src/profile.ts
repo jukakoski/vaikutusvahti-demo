@@ -87,6 +87,7 @@ export function fromProfile(input: unknown): Idea {
   if (p.signals.workplace) labels.push('Työpaikka tai oppilaitos')
   if (p.signals.publicDecision) labels.push('Viranomainen')
   if (p.signals.impact) labels.push('Päätöksen merkittävä vaikutus')
+  if (p.signals.healthData) idea.personal_data = ['Terveystietoon viittaava kuvaus']
   if (p.signals.health) labels.push('Potilastieto')
   if (labels.length) idea.service_name = labels.join(' · ')
   return idea

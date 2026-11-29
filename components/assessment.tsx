@@ -92,6 +92,51 @@ export function Results({ result }: { result: Result }) {
     </>
   )
 }
+function PrintResult({ result }: { result: Result }) {
+  const gaps = result.findings.filter((f) => f.kind === 'Puuttuva tieto')
+  const followups = result.findings.filter((f) => f.kind !== 'Puuttuva tieto')
+  const localRefs = [...new Set(result.references.map((r) => 'Liite ' + r.doc + ', s. ' + r.page))]
+  return (
+    <div className="print-result">
+      <p>
+        {result.mode}
+        {result.model ? ' · ' + result.model : ''}
+      </p>
+      {result.ai && (
+        <>
+          <h3>Mallin arvio</h3>
+          <p>
+            {result.ai.analysis} <Source id={result.ai.source} />
+          </p>
+          <p>
+            <b>Avoin kysymys</b> · {result.ai.question}
+          </p>
+        </>
+      )}
+      {gaps.length > 0 && (
+        <p>
+          <b>Täydennettävät tiedot</b> · {gaps.map((f) => f.title).join(', ')}. <b>Vastuu</b> ·
+          Prosessivastaava.
+        </p>
+      )}
+      <ul>
+        {followups.map((f) => (
+          <li key={f.id}>
+            <b>
+              {f.kind} · {f.title}.
+            </b>{' '}
+            {f.role} · {f.task} <Source id={f.source} />
+          </li>
+        ))}
+      </ul>
+      {localRefs.length > 0 && (
+        <p>
+          <b>Paikalliset taustaviitteet</b> · {localRefs.join(' / ')}
+        </p>
+      )}
+    </div>
+  )
+}
 export function PrintSummary({ idea, runs, rev }: { idea: Idea; runs: Runs; rev: number }) {
   const checked = order.filter((s) => runs[s]?.rev === rev && runs[s]?.review)
   return (
@@ -133,7 +178,7 @@ export function PrintSummary({ idea, runs, rev }: { idea: Idea; runs: Runs; rev:
                 <p>
                   <b>Perustelu ja jatkotoimi</b> · {run.review.reason}
                 </p>
-                <Results result={run.result} />
+                <PrintResult result={run.result} />
               </>
             ) : (
               <p>

@@ -62,9 +62,10 @@ export function signals(idea: Idea) {
       /biometri|kasvo|kamera|äänensävy/.test(context),
     publicDecision: /kunna|viranomai|virkailij|viranhaltij/.test(context),
     health: /potila|potilastie|kotihoito|kotihoido|terveystie|hoitokertom/.test(context),
-    impact: /hyl[k Kä]|hylät|etuus|avustus|irtisano|lainahakemu|päätöksen|päättää asian/i.test(
-      context,
+    healthData: (idea.personal_data ?? []).some(
+      (text) => !/\bei\b/i.test(text) && /diagnoos|terveystie|lääkitys|hoitokertom/i.test(text),
     ),
+    impact: /hylk|hylät|etuus|avustus|irtisano|lainahakemu|päätöksen|päättää asian/i.test(context),
   }
 }
 export function warnings(idea: Idea): Finding[] {
@@ -109,6 +110,21 @@ export function warnings(idea: Idea): Finding[] {
         'sensitive',
         'Tietosuojajuristi',
         'Nimeä täsmällinen poikkeus ja pyydä sitä tukeva näyttö.',
+      ),
+    )
+  if (s.healthData && idea.special_categories !== true)
+    items.push(
+      row(
+        'health-conflict',
+        'Lakivaroitus',
+        'Tarkista terveystietojen luokittelu',
+        idea.special_categories === false
+          ? 'Henkilötietojen kuvaus viittaa terveystietoon, vaikka erityiset henkilötietoryhmät on merkitty valinnalla Ei.'
+          : 'Henkilötietojen kuvaus viittaa terveystietoon. Erityisten henkilötietoryhmien valinta puuttuu.',
+        'personal_data',
+        'sensitive',
+        'Tietosuojajuristi',
+        'Vertaa henkilötietojen luetteloa erityisten tietojen valintaan ja varmista 9 artiklan soveltuminen.',
       ),
     )
   return items

@@ -49,3 +49,11 @@ test('Local retrieval ranks actual pages by stage and topic', () => {
   assert.ok(refs.some((r) => r.doc === 4))
   assert.deepEqual(retrieve([], 'screen', assess(examples[1], 'screen')), [])
 })
+
+test('A sensitive-data contradiction stays visible on every stage', () => {
+  const idea = { personal_data: ['Diagnoosi'], special_categories: false }
+  for (const stage of ['intake', 'screen', 'risk'] as const)
+    assert.ok(
+      assess(idea, stage).some((f) => f.id === 'health-conflict' && f.source === 'sensitive'),
+    )
+})

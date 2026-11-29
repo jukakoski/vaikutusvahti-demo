@@ -5,6 +5,8 @@ export default tseslint.config(
   {
     ignores: [
       'node_modules/**',
+      '.local-data/**',
+      '.venv/**',
       'dist/**',
       'dist-local/**',
       '.next/**',
@@ -18,5 +20,5 @@ export default tseslint.config(
   js.configs.recommended,
   ...tseslint.configs.recommended,
   { languageOptions: { globals: globals.node } },
-  { files: ['web/**'], languageOptions: { globals: globals.browser } },
+  { files: ['components/**', 'app/**'], languageOptions: { globals: globals.browser } },
 )
