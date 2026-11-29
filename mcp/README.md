@@ -9,7 +9,7 @@ codex plugin marketplace add jukakoski/vaikutusvahti-demo
 codex plugin add vaikutusvahti@vaikutusvahti-tools
 ```
 
-Avaa uusi Codex-istunto asennuksen jälkeen. Tarkista listalta `vaikutusvahti@vaikutusvahti-tools`. Pluginin molemmat skillit ja palvelinyhteys tulevat samassa paketissa. [Codex-pluginien paketointi](https://developers.openai.com/plugins/build/plugins)
+Pluginin molemmat skillit ja palvelimen osoite tulevat samassa paketissa. [Aseta MCP-tunniste Codexiin](#mcp-tunniste-codexissa) ja avaa sitten uusi istunto. [Codex-pluginien paketointi](https://developers.openai.com/plugins/build/plugins)
 
 ## Asennus Claude Codeen
 
@@ -18,22 +18,53 @@ claude plugin marketplace add jukakoski/vaikutusvahti-demo
 claude plugin install vaikutusvahti@vaikutusvahti-tools
 ```
 
-Avaa uusi istunto. Tarkista yhteys komennolla `/mcp`. Arvioinnin voi käynnistää esimerkiksi komennolla `/vaikutusvahti:dpia-koodikatselmus`. [Claude Coden pluginien käyttö](https://code.claude.com/docs/en/plugins)
+[Aseta MCP-tunniste Claude Codeen](#mcp-tunniste-claude-codessa) ja tarkista yhteys komennolla `/mcp`. Arvioinnin voi käynnistää esimerkiksi komennolla `/vaikutusvahti:dpia-koodikatselmus`. [Claude Coden pluginien käyttö](https://code.claude.com/docs/en/plugins)
 
 ## Yhteyden tunniste
 
-MCP-yhteys käyttää omaa bearer-tunnistetta. Anna `VAIKUTUSVAHTI_MCP_TOKEN` asiakasohjelman prosessiympäristössä. Pidä tunniste paikallisessa salaisuuksien säilössä. Selainkirjautuminen ja OpenRouter-avain ovat erillisiä.
+### MCP-tunniste Codexissa
 
-Demon omistajan Macilla tunniste on käyttäjälle rajatussa tiedostossa `~/.config/vaikutusvahti/mcp-token`. Repon mukana tuleva käynnistin lukee sen kohdeohjelman ympäristöön. Käytä käynnistimen absoluuttista polkua, kun työskentelet toisessa projektissa. Esimerkissä korvataan `/polku` omalla hakemistolla.
+Tallenna tunniste omalla koneellasi tiedostoon `~/.codex/.env`. Plugin määrittää ympäristömuuttujan nimen `VAIKUTUSVAHTI_MCP_TOKEN`, ja Codex lähettää sen arvon Vaikutusvahdin palvelimelle bearer-tunnisteena. Sama tiedosto käy paikalliselle Codex-työpöytäsovellukselle ja Codex CLI:lle. [Codexin MCP-tunnistautuminen](https://learn.chatgpt.com/docs/extend/mcp?surface=cli)
+
+1. Pyydä Vaikutusvahdin ylläpitäjältä palvelimen MCP-tunniste. Jos olet tallentanut sen jo tiedostoon `~/.config/vaikutusvahti/mcp-token`, käytä samaa tunnistetta.
+2. Avaa Macin Pääte ja aja nämä komennot. Viimeinen avaa tiedoston muokattavaksi.
+
+   ```sh
+   mkdir -p "$HOME/.codex"
+   touch "$HOME/.codex/.env"
+   chmod 600 "$HOME/.codex/.env"
+   nano "$HOME/.codex/.env"
+   ```
+
+3. Lisää alla oleva rivi tai päivitä saman muuttujan aiempi rivi. Korvaa `OMA_MCP_TUNNISTE` saamallasi tunnisteella. Tallenna nanossa painamalla `Ctrl+O` ja `Enter`. Sulje editori painamalla `Ctrl+X`.
+
+   ```dotenv
+   VAIKUTUSVAHTI_MCP_TOKEN=OMA_MCP_TUNNISTE
+   ```
+
+4. Sulje työpöytäsovellus kokonaan painamalla `Cmd+Q` ja avaa se uudelleen Dockista. Jos käytät Codex CLI:tä, käynnistä uusi `codex`-istunto. Avaa paikallinen Codex-keskustelu ja tarkista `/mcp`-komennolla, että Vaikutusvahti ja sen `law_lookup`-työkalu näkyvät. Voit kokeilla yhteyttä pyytämällä hakemaan GDPR:n 35 artiklan Vaikutusvahdin `law_lookup`-työkalulla.
+
+Jos käytössäsi on oma `CODEX_HOME`, sijoita `.env` sen osoittamaan hakemistoon. Pidä tunniste käyttäjäkohtaisessa tiedostossa projektirepon ulkopuolella.
+
+### MCP-tunniste Claude Codessa
+
+Tallenna ylläpitäjältä saamasi MCP-tunniste yhdelle riville tiedostoon `~/.config/vaikutusvahti/mcp-token`. Käynnistin `mcp/with-token` lukee tunnisteen ja asettaa ympäristömuuttujan Claude Codelle. Jos käytät omaa `XDG_CONFIG_HOME`-hakemistoa, käynnistin etsii tiedostoa sen alta.
+
+```sh
+token_dir="${XDG_CONFIG_HOME:-$HOME/.config}/vaikutusvahti"
+mkdir -p "$token_dir"
+chmod 700 "$token_dir"
+touch "$token_dir/mcp-token"
+chmod 600 "$token_dir/mcp-token"
+nano "$token_dir/mcp-token"
+```
+
+Käynnistä Claude Code arvioitavassa projektissa. Korvaa esimerkin polut omilla poluillasi.
 
 ```sh
 cd /polku/arvioitavaan-projektiin
-/polku/vaikutusvahti/mcp/with-token codex
-# Tai käynnistä Claude Code
 /polku/vaikutusvahti/mcp/with-token claude
 ```
-
-Graafinen Codex tarvitsee saman ympäristömuuttujan käynnistyessään. Kun sovellus on suljettu, sen voi käynnistää Macilla komennolla `/polku/vaikutusvahti/mcp/with-token /Applications/Codex.app/Contents/MacOS/ChatGPT`. Muussa ympäristössä toimita tunniste hyväksytyn salaisuuksien hallinnan kautta.
 
 ## Palvelimen työkalut
 
