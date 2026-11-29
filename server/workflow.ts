@@ -1,7 +1,7 @@
 import { createStep, createWorkflow } from '@mastra/core/workflows'
 import { z } from 'zod'
 import { assess, type Result, type Finding, type AttachmentRef } from '../src/review.ts'
-import type { Idea } from '../src/case.ts'
+import type { Idea, Stage } from '../src/case.ts'
 import { evaluate, type Config } from './provider.ts'
 import { emptyIndex, searchIndex, type Index } from './index.ts'
 import type { IndexedRef } from '../src/review.ts'
@@ -23,6 +23,7 @@ export function buildWorkflow(
   pages: Page[],
   send: typeof fetch = fetch,
   index: Index = emptyIndex,
+  externalSearch?: (idea: Idea, stage: Stage) => Promise<IndexedRef[]>,
 ) {
   const search = createStep({
     id: 'evidence',
@@ -34,7 +35,9 @@ export function buildWorkflow(
         ...inputData,
         findings,
         references: retrieve(pages, inputData.stage, findings),
-        indexed: searchIndex(index, inputData.idea, inputData.stage, findings),
+        indexed: externalSearch
+          ? await externalSearch(inputData.idea, inputData.stage)
+          : searchIndex(index, inputData.idea, inputData.stage, findings),
       }
     },
   })
@@ -55,7 +58,7 @@ export function buildWorkflow(
       if (!data.useAI) return result
       if (!config) throw Error('Malliasetukset puuttuvat.')
       const ai = await evaluate(config, data.stage, data.idea, data.findings, send, data.indexed)
-      return { ...result, ai, mode: 'OpenRouter · Amazon Bedrock EU West 1', model: config.display }
+      return { ...result, ai, mode: 'AI-avustajan arvio', model: config.display }
     },
   })
   return createWorkflow({

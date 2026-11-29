@@ -60,7 +60,6 @@ const server = createServer(async (req, res) => {
         configured: Boolean(config),
         indexed: index.documents.length,
         library: pages.length > 0,
-        model: config?.model,
       })
     }
     if (req.method === 'GET' && (path === '/api/liite/1' || path === '/api/liite/4')) {
@@ -123,7 +122,7 @@ const server = createServer(async (req, res) => {
     try {
       const config = await getConfig()
       if (useAI && !config)
-        return reply(503, { error: 'OpenRouter-avain puuttuu. Voit ajaa erillisen sääntöarvion.' })
+        return reply(503, { error: 'Palvelinavain puuttuu. Voit ajaa erillisen sääntöarvion.' })
       if (useAI && !idea.purpose?.trim())
         return reply(422, { error: 'Kuvaa ensin idean käyttötarkoitus.' })
       const workflow = buildWorkflow(config, pages, fetch, index)
@@ -134,7 +133,7 @@ const server = createServer(async (req, res) => {
           error:
             'AI-arviota ei saatu lukitulta reitiltä tai sen sisältö ei läpäissyt tarkistusta. Voit kokeilla uudelleen.',
         })
-      reply(200, result.result)
+      reply(200, { ...result.result, model: undefined })
     } finally {
       active = false
     }

@@ -24,3 +24,6 @@ cloud/.next/**
 **/node_modules
 server/load-local.ts
 server/start.ts
+
+!cloud/auth.ts
+!cloud/proxy.ts

@@ -6,9 +6,9 @@ Tietosuoja-asiantuntijan työpöytä synteettisen idean alustavaan arviointiin. 
 
 ## Kokeile kolmessa minuutissa
 
-1. Valitse keramiikkapajan paikkavaihto, tuo synteettinen JSON tai valitse **Uusi tapaus**. Tarkasta 18 kenttää. Totuusarvoissa erotetaan *Ei annettu*, *Kyllä* ja *Ei*. Lista-arvoja voi lisätä ja poistaa riveittäin.
-2. Paina **Arvioi lähtötiedot**. Palvelinversiossa AI arvioi tapausta. Sääntöarvio on erikseen nimetty vaihtoehto. Avaa havainnon lakikohta. Tarkista seuraava tehtävä ja sen vastuurooli. Kokeile myös tunnetulkkia ja avustushakemuksen automaattiratkaisua. Niissä ilmenee eri oikeudellinen este.
-3. Siirry mihin tahansa vaiheeseen. Kirjaa tuloksen yhteydessä tarkistajan rooli, perustelu ja jatkotoimi. Vihreä merkki kertoo nykyversion AI-arvion ihmistarkistuksesta. Tulosta tarkistettu yhteenveto tai tallenna se tulostusikkunasta PDF-tiedostoksi. Muutos lähtötietoihin vanhentaa aikaisemmat tulokset. Sivun päivitys tyhjentää istunnon.
+1. Kirjaudu palvelindemoon sovitulla salasanalla. Selain muistaa kirjautumisen 90 päivää. Valitse keramiikkapajan paikkavaihto, tuo synteettinen JSON tai valitse **Uusi tapaus**. Tarkasta 18 kenttää. Totuusarvoissa erotetaan *Ei annettu*, *Kyllä* ja *Ei*. Lista-arvoja voi lisätä ja poistaa riveittäin.
+2. Paina **Arvioi lähtötiedot**. Verkkodemossa saat AI-avustajan perustelun ja tarkentavan kysymyksen. Paikallisessa työpöydässä voit valita myös sääntöarvion. Avaa havainnon lakikohta. Tarkista seuraava tehtävä ja sen vastuurooli. Kokeile myös tunnetulkkia ja avustushakemuksen automaattiratkaisua. Niissä ilmenee eri oikeudellinen este.
+3. Siirry mihin tahansa vaiheeseen. Kirjaa tuloksen yhteydessä tarkistajan rooli, perustelu ja jatkotoimi. Vihreä merkki kertoo nykyversion AI-arvion ihmistarkistuksesta. Tulosta tarkistettu yhteenveto tai tallenna se tulostusikkunasta PDF-tiedostoksi. Muutos lähtötietoihin vanhentaa aikaisemmat tulokset. Tulosta ennen sivun päivittämistä. Sivun päivitys tyhjentää tapauksen ja tarkistukset, ja kirjautuminen säilyy.
 
 ## Paikallinen täysi versio
 
@@ -30,9 +30,9 @@ Avaa [paikallinen työpöytä](http://127.0.0.1:4181/). Anna OpenRouter-avain om
 |---|---|---|
 | Paikallinen | Mastra, kolme vaiheohjetta, Claude Haiku 5.5 tai erikseen valittu sääntöarvio | Oma selain ja loopback-palvelin käsittelevät tapausta. Mallille lähtee julkinen esimerkki tai rajattu luokitus sekä julkista lakitietoa. |
 | GitHub Pages | Sääntöpohjainen staattinen demo | Selain hoitaa tuonnin, vaiheet, tarkistukset ja tulostuksen. |
-| Next.js-palvelinjulkaisu | Reaaliaikainen AI suojatulla palvelinreitillä | Selain muodostaa tuonnista luokituksen. Palvelin hyväksyy valmiin esimerkin tunnuksen tai rajatut luokitukset. Julkaistava lakihakemisto sisältää vain julkisia säädöskohtia. |
+| Next.js-palvelinjulkaisu | Reaaliaikainen AI suojatulla palvelinreitillä | Selain muodostaa tuonnista luokituksen. Palvelin hyväksyy valmiin esimerkin tunnuksen tai rajatut luokitukset. Oma lähdehakukontti hakee lakikohtia ja julkisia taustaohjeita. Yksityiset liitteet avautuvat paikallisversiossa. |
 
-Palvelinjulkaisun komennot ovat `npm run build:hosted` ja `npm run start:hosted`. Anna palvelimelle salaisuuksina `OPENROUTER_API_KEY` sekä `VV_DEMO_ACCESS` (demon käyttökoodi). `VV_PUBLIC_ORIGIN` määrittää tarvittaessa julkisen HTTPS-osoitteen välityspalvelimen takana. Malli on lukittu tunnukseen `anthropic/claude-haiku-5.5`, OpenRouterin yleiseen yhdyskäytävään ja tarjoajaan `amazon-bedrock/eu-west-1`. Varareitit on estetty. [OpenRouterin EU-mallin päätepisteet](https://eu.openrouter.ai/api/v1/models/anthropic/claude-haiku-5.5/endpoints)
+Malli on lukittu tunnukseen `anthropic/claude-haiku-5.5`, OpenRouterin yleiseen yhdyskäytävään ja tarjoajaan `amazon-bedrock/eu-west-1`. Varareitit on estetty. [OpenRouterin EU-mallin päätepisteet](https://eu.openrouter.ai/api/v1/models/anthropic/claude-haiku-5.5/endpoints)
 
 ## Testit ja rajat
 
@@ -42,8 +42,21 @@ Suurin riski on liian varma arvio niukasta kuvauksesta. Sanastohaku voi ohittaa 
 
 ## Docker Compose
 
-Tee palvelimelle käyttöoikeudella 0600 luettava `.env` ja anna siinä `OPENROUTER_API_KEY` ja `VV_DEMO_ACCESS`. Aja samassa hakemistossa `docker compose up -d --build`. Sovellus kuuntelee portissa 3000. Ohjaa oman domainin HTTPS-liikenne porttiin 3000 ja välitä alkuperäinen Host-otsake tai määritä `VV_PUBLIC_ORIGIN`. Käyttökoodi suojaa maksullista mallireittiä. Julkinen HTTP-osoite näyttää lomakkeen ja sääntöarvion. Käyttökoodin voi lähettää HTTPS-yhteydellä tai SSH-tunnelin kautta paikallisosoitteesta.
+Aja projektihakemistossa seuraavat komennot. Ensimmäinen komento kysyy demon salasanan ja uudella palvelimella myös OpenRouter-avaimen piilotetusti. Salasanasta tallentuu scrypt-tiiviste. Istunto käyttää 90 päivän salattua HttpOnly-evästettä. Säilytä palvelimen omat asetukset ja istuntosalaisuus suojatussa `.env`-tiedostossa.
 
-Pienen palvelimen kuorman keventämiseksi kuvan voi rakentaa toisella koneella kohteen arkkitehtuurille, siirtää komennolla `docker save` ja ladata palvelimella komennolla `docker load`. Käynnistä valmis kuva komennolla `docker compose up -d --no-build`. Malliavain annetaan vasta käynnistyksessä. Dockerin rakennuskonteksti sisältää erikseen luetellut sovellustiedostot.
+```sh
+python3 scripts/configure-host.py --https-host oma.verkkotunnus.fi
+docker compose up -d --build --wait
+```
+
+Ohjaa oma HTTPS-välityspalvelin web-palvelun porttiin 3000 ja välitä alkuperäinen Host sekä X-Forwarded-Proto. Osoita domainin DNS välityspalvelimeen. Vaihtoehtoisesti asennus voi hoitaa varmenteen itse. Anna tällöin asetuskomennolle lisäksi `--own-proxy` ja ohjaa domainin portit 80 ja 443 tälle koneelle. Pienelle palvelimelle kuvat voi rakentaa muualla kohdearkkitehtuurille, siirtää komennoilla `docker save` ja `docker load` ja käynnistää komennolla `docker compose up -d --no-build --wait`.
+
+RAG-palvelu on sisäverkossa. Mukana tulee 16 virallisen lainkohdan aloitusindeksi. Muodosta verkkodemon laajempi indeksi julkisista lähteistä alla olevilla komennoilla Python-riippuvuuksien asennuksen jälkeen. Komento lukee seitsemän julkista verkko-osoitetta ja 12 säädöstä. Sovellus näyttää verkko-ohjeista lähteen ja otsikon. Anna lähdehakukontille indeksitiedoston lukuoikeus.
+
+```sh
+python3 scripts/index-sources.py --public-only --output rag-index/index.json
+chmod 755 rag-index && chmod 644 rag-index/index.json
+docker compose restart rag
+```
 
 **Toteutunut koestus 29.11.2026.** Kaikki kolme vaihetta suoritettiin oikealla Haiku 5.5 -mallilla. UpCloudin selaintestissä uusi synteettinen idea sai kolme HTTP 200 -vastausta ja kolme avattavaa lakiviitettä. Verkkopyynnöistä tarkastettiin, että lomakkeen vapaa koeteksti jäi selaimeen. Ihmistarkistukset näkyivät PDF-tulosteessa 3/3. Erillisessä paikallisessa testissä verrattiin tuonnin kaikkia 18 arvoa alkuperäiseen tiedostoon. Mallireitin ensitestissä erillinen EU-yhdyskäytävä vaati toisen tilaustason ja lyhyt tulosteraja katkaisi vastauksia. Nykyinen reitti ja tulosteraja koestettiin korjausten jälkeen. Testi osoittaa teknisen toiminnan. Mallin oikeudellista osumatarkkuutta ei mitattu.

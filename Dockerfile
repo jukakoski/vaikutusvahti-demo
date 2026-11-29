@@ -1,3 +1,12 @@
+FROM node:24.22.1-bookworm-slim AS rag
+WORKDIR /app
+COPY src ./src
+COPY server/index.ts server/rag-service.ts server/public-law.json ./server/
+COPY package.json ./
+ENV VV_RAG_HOST=0.0.0.0 VV_RAG_PORT=8080
+USER node
+CMD ["node","server/rag-service.ts"]
+
 FROM node:24.22.1-bookworm-slim AS build
 WORKDIR /app
 ENV NEXT_TELEMETRY_DISABLED=1

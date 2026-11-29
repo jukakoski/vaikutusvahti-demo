@@ -62,7 +62,6 @@ export default function Workspace() {
     [errors, setErrors] = useState<Partial<Record<Stage, string>>>({})
   const [reasons, setReasons] = useState<Partial<Record<Stage, string>>>({}),
     [role, setRole] = useState('Tietosuoja-asiantuntija')
-  const [access, setAccess] = useState('')
   const [history, setHistory] = useState<
     { time: string; revision: number; stage: Stage; role: string; reason: string; mode: string }[]
   >([])
@@ -126,13 +125,6 @@ export default function Workspace() {
   }
   async function run(s: Stage, useAI: boolean) {
     if (busyRef.current) return
-    if (hosted && useAI && !window.isSecureContext) {
-      setErrors((old) => ({
-        ...old,
-        [s]: 'Käytä AI-arvioon HTTPS-osoitetta tai paikallista SSH-tunnelia. Käyttökoodia ei lähetetty.',
-      }))
-      return
-    }
     const current = version.current
     busyRef.current = true
     setBusy(s)
@@ -146,13 +138,16 @@ export default function Workspace() {
           method: 'POST',
           headers: {
             'Content-Type': 'application/json',
-            ...(hosted ? { 'x-demo-access': access } : {}),
           },
           body: JSON.stringify(
             hosted ? { stage: s, profile: makeProfile(idea) } : { idea, stage: s, useAI },
           ),
         })
         const body = await response.json()
+        if (hosted && response.status === 401) {
+          window.location.replace('/kirjaudu')
+          return
+        }
         if (!response.ok) throw Error(body.error || 'Palvelu ei vastannut.')
         result = hosted ? { ...body, findings: localResult(idea, s).findings } : body
       }
@@ -367,14 +362,14 @@ export default function Workspace() {
                         <div className="agent-mark">
                           <ScanText size={24} />
                         </div>
-                        <p className="kicker">Vaiheen avustin</p>
+                        <p className="kicker">{pages ? 'Sääntöarvio' : 'AI-avustaja'}</p>
                         <h3>{stages[s].role}</h3>
                         <p>
                           {pages
-                            ? 'Staattinen demo muodostaa lähteistetyn sääntöluonnoksen selaimessa. Tekoälyarvio on käytössä paikallisessa palvelinversiossa.'
+                            ? 'Staattinen demo muodostaa lähteistetyn sääntöluonnoksen selaimessa. AI-avustaja on käytössä palvelinversiossa.'
                             : hosted
-                              ? 'Claude Haiku 5.5 saa julkisen esimerkin tai lomakkeen rajatut luokitukset ja julkisia lakikohtia. Tuodun tapauksen teksti pysyy selaimessa.'
-                              : 'Claude Haiku 5.5 arvioi ideaa vaiheohjeen ja julkisten lakikohtien avulla. Yksityinen aineisto käsitellään tällä koneella.'}
+                              ? 'AI-avustaja perustelee arvionsa ja näyttää lähteen sekä seuraavan tehtävän.'
+                              : 'AI-avustaja tarkistaa idean ja etsii perusteluille lähteet.'}
                         </p>
                         {s === 'intake' && (
                           <>
@@ -385,17 +380,6 @@ export default function Workspace() {
                             <progress max={18} value={count} aria-label="Annetut kentät" />
                           </>
                         )}
-                        {hosted && (
-                          <label className="access">
-                            Demon käyttökoodi
-                            <input
-                              type="password"
-                              autoComplete="off"
-                              value={access}
-                              onChange={(e) => setAccess(e.target.value)}
-                            />
-                          </label>
-                        )}
                         <button
                           className="primary"
                           disabled={!!busy}
@@ -404,9 +388,9 @@ export default function Workspace() {
                           <ScanText size={17} />
                           {busy === s
                             ? 'Arvio käynnissä…'
-                            : stages[s].action + (pages ? ' · sääntöarvio' : ' · AI')}
+                            : stages[s].action + (pages ? ' · sääntöarvio' : hosted ? '' : ' · AI')}
                         </button>
-                        {!pages && (
+                        {!pages && !hosted && (
                           <button
                             className="text-btn"
                             disabled={!!busy}

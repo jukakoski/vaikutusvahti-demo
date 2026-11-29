@@ -50,7 +50,7 @@ export function Results({ result }: { result: Result }) {
       </p>
       {result.ai && (
         <div className="model-text">
-          <h3>Mallin arvio ideasta</h3>
+          <h3>AI-avustajan arvio ideasta</h3>
           <p>{result.ai.analysis}</p>
           <p>
             <b>Selvitettävä kysymys</b>
@@ -67,7 +67,6 @@ export function Results({ result }: { result: Result }) {
                 </a>
               </div>
             ))}
-          <p className="meta">{result.model}</p>
         </div>
       )}
       {!!result.indexed?.length && (
@@ -79,7 +78,7 @@ export function Results({ result }: { result: Result }) {
               <a href={h.url} target="_blank" rel="noreferrer">
                 {h.title} · {h.section}
               </a>
-              <p>{h.excerpt}</p>
+              {h.excerpt && <p>{h.excerpt}</p>}
             </div>
           ))}
         </details>
@@ -98,13 +97,10 @@ function PrintResult({ result }: { result: Result }) {
   const localRefs = [...new Set(result.references.map((r) => 'Liite ' + r.doc + ', s. ' + r.page))]
   return (
     <div className="print-result">
-      <p>
-        {result.mode}
-        {result.model ? ' · ' + result.model : ''}
-      </p>
+      <p>{result.mode}</p>
       {result.ai && (
         <>
-          <h3>Mallin arvio</h3>
+          <h3>AI-avustajan arvio</h3>
           <p>
             {result.ai.analysis} <Source id={result.ai.source} />
           </p>

@@ -11,3 +11,4 @@ dist-local/
 cloud/.next/
 .vercel/
 .venv/
+rag-index/

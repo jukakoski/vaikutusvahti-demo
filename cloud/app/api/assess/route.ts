@@ -1,15 +1,13 @@
-import { timingSafeEqual, createHash } from 'node:crypto'
+import { auth } from '../../../auth'
+import { requestEvidence } from '../../../../server/request-evidence'
 import { fromProfile } from '../../../../src/profile'
 import { stages, type Stage } from '../../../../src/case'
 import { configuration } from '../../../../server/provider'
 import { buildWorkflow } from '../../../../server/workflow'
-import type { Index } from '../../../../server/index'
-import index from '../../../../server/public-law.json'
 export const runtime = 'nodejs'
 export const maxDuration = 110
 const json = (status: number, body: unknown) =>
   Response.json(body, { status, headers: { 'Cache-Control': 'no-store' } })
-const digest = (v: string) => createHash('sha256').update(v).digest()
 let active = false
 export async function POST(req: Request) {
   let origin: URL
@@ -26,11 +24,9 @@ export async function POST(req: Request) {
     (origin.protocol === 'http:' && ['localhost', '127.0.0.1'].includes(origin.hostname))
   if (!sameOrigin || !secureOrigin || req.headers.get('content-type') !== 'application/json')
     return json(403, { error: 'Avaa toiminto demon omalta sivulta.' })
-  const access = process.env.VV_DEMO_ACCESS
-  if (!access || !timingSafeEqual(digest(access), digest(req.headers.get('x-demo-access') ?? '')))
-    return json(403, { error: 'Anna demon käyttökoodi AI-arviota varten.' })
+  if (!(await auth())?.user) return json(401, { error: 'Kirjaudu demoon.' })
   const config = configuration(process.env)
-  if (!config) return json(503, { error: 'Mallipalvelun avain puuttuu palvelimelta.' })
+  if (!config) return json(503, { error: 'AI-avustaja ei ole tällä hetkellä käytettävissä.' })
   if (active) return json(429, { error: 'Arvio on kesken. Yritä hetken kuluttua.' })
   let idea, stage: Stage
   try {
@@ -64,15 +60,15 @@ export async function POST(req: Request) {
   if (active) return json(429, { error: 'Arvio on kesken.' })
   active = true
   try {
-    const workflow = buildWorkflow(config, [], fetch, index as Index)
+    const workflow = buildWorkflow(config, [], fetch, undefined, requestEvidence)
     const result = await (
       await workflow.createRun()
     ).start({ inputData: { idea, stage, useAI: true } })
     if (result.status !== 'success')
       return json(502, {
-        error: 'Lukitun mallireitin vastausta ei saatu tai sen rakenne hylättiin.',
+        error: 'AI-avustajan arviota ei saatu. Kokeile hetken kuluttua uudelleen.',
       })
-    return json(200, { ...result.result, library: 'Julkisten lakikohtien indeksi' })
+    return json(200, { ...result.result, model: undefined, library: 'Julkinen lähdekirjasto' })
   } catch {
     return json(502, { error: 'Malliarvio epäonnistui.' })
   } finally {

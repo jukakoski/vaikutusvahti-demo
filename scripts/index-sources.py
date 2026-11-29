@@ -112,10 +112,14 @@ def guide(url):
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--ethics-pdf", default=os.getenv("VV_ETHICS_PDF"))
+    parser.add_argument("--public-only", action="store_true", help="Lue vain julkinen lähdeluettelo")
     parser.add_argument("--output", default=".local-data/index.json")
     args = parser.parse_args()
     jobs = [(code, finlex) for code in FI]+[(code, eurlex) for code in EU]
-    if args.ethics_pdf:
+    if args.public_only:
+        urls = Path(__file__).with_name("public-guides.txt").read_text().splitlines()
+        jobs.extend((url, guide) for url in urls if url)
+    elif args.ethics_pdf:
         links = set()
         for page in PdfReader(args.ethics_pdf).pages:
             for annotation in page.get("/Annots", []):

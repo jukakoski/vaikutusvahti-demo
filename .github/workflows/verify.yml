@@ -27,7 +27,7 @@ jobs:
         run: |
           python3 -m venv "$RUNNER_TEMP/semgrep"
           "$RUNNER_TEMP/semgrep/bin/pip" install --quiet semgrep==1.187.0
-          "$RUNNER_TEMP/semgrep/bin/semgrep" scan --config .semgrep.yml --metrics=off --error src server app components scripts cloud/app
+          "$RUNNER_TEMP/semgrep/bin/semgrep" scan --config .semgrep.yml --metrics=off --error src server app components scripts cloud/app cloud/auth.ts cloud/proxy.ts
       - name: Gitleaks
         run: |
           cd "$RUNNER_TEMP"

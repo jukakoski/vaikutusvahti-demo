@@ -17,7 +17,8 @@
     "index": "node --env-file-if-exists=.env.local scripts/index.mjs",
     "avain": "python3 scripts/set-key.py",
     "build:hosted": "NEXT_TELEMETRY_DISABLED=1 next build cloud",
-    "start:hosted": "next start cloud"
+    "start:hosted": "next start cloud",
+    "start:rag": "node server/rag-service.ts"
   },
   "dependencies": {
     "@ai-sdk/openai": "3.0.147",
@@ -25,6 +26,7 @@
     "@radix-ui/react-tabs": "1.2.1",
     "lucide-react": "1.83.0",
     "next": "16.4.6",
+    "next-auth": "5.0.0-beta.32",
     "react": "19.3.1",
     "react-dom": "19.3.1",
     "zod": "4.6.7"

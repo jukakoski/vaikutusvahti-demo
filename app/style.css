@@ -707,3 +707,29 @@ footer {
     margin: 5pt 0;
   }
 }
+.login-shell {
+  min-height: 100svh;
+  display: grid;
+  place-items: center;
+  padding: 20px;
+  background: var(--pale);
+}
+.login-card {
+  width: min(390px, 100%);
+  background: white;
+  border-radius: 14px;
+  padding: 32px;
+  border: 1px solid var(--line);
+}
+.login-card h1 {
+  font-size: 2rem;
+  margin: 24px 0;
+}
+.login-card form {
+  display: grid;
+  gap: 12px;
+}
+.login-card label {
+  font-weight: 650;
+  font-size: 0.9rem;
+}
