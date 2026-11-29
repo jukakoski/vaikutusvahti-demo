@@ -1,0 +1,100 @@
+{"id":"VV-001","labels":["support-check"],"screening":null,"evidenceField":"data_subjects","analysis":"Palvelun käytössä tarvittava apu on arvioitava."}
+{"id":"VV-002","labels":["group-protection"],"screening":"insufficient","evidenceField":"data_subjects","analysis":"Suunnittele oikeuksien käyttöön apua aikuiselle."}
+{"id":"VV-003","labels":["emotion"],"screening":null,"evidenceField":null,"analysis":"Kasvokuvasta päätelty tunnetila nostaa esiin käyttökiellon."}
+{"id":"VV-004","labels":["group-protection"],"screening":null,"evidenceField":"data_subjects","analysis":"Tuen saaminen pitää varmistaa käytännössä."}
+{"id":"VV-005","labels":["child-protection"],"screening":"insufficient","evidenceField":"scale","analysis":"Kirjaa kuka auttaa lasta väärän merkinnän korjaamisessa."}
+{"id":"VV-006","labels":["group-protection"],"screening":null,"evidenceField":"users","analysis":"Järjestä ja testaa avustettu korjauskanava."}
+{"id":"VV-007","labels":[],"screening":null,"evidenceField":null,"analysis":"Ohjaajien osallistuminen ei osoita asiakkaiden tietojen käsittelyä."}
+{"id":"VV-008","labels":["child-conflict"],"screening":"insufficient","evidenceField":"data_subjects","analysis":"Retkeläisten ikä on ristiriidassa Ei-vastauksen kanssa."}
+{"id":"VV-009","labels":["special"],"screening":null,"evidenceField":null,"analysis":"Nimeä erityisten tietojen poikkeus ja käsittelyperuste."}
+{"id":"VV-010","labels":["child-protection"],"screening":null,"evidenceField":"data_subjects","analysis":"Anna lapselle ymmärrettävä ohje ja tapa saada apua."}
+{"id":"VV-011","labels":["training"],"screening":"noClearIndicators","evidenceField":null,"analysis":"Mallin jatkokoulutus on erillinen käyttötarkoitus."}
+{"id":"VV-012","labels":["child-conflict"],"screening":null,"evidenceField":"data_subjects","analysis":"Joukossa on huoltajien lisäksi alaikäisiä."}
+{"id":"VV-013","labels":["support-check"],"screening":null,"evidenceField":"users","analysis":"Tarkista käyttäjäroolin ja haavoittuvuusvalinnan suhde."}
+{"id":"VV-014","labels":["support-check"],"screening":"insufficient","evidenceField":"data_subjects","analysis":"Kuvattu avuntarve ja kielteinen valinta on selvitettävä."}
+{"id":"VV-015","labels":["retention-missing","support-check"],"screening":null,"evidenceField":"data_subjects","analysis":"Tukisuhde vaatii tarkistuksen, eikä puuttuvaa poistoaikaa saa arvata."}
+{"id":"VV-016","labels":["child-conflict"],"screening":null,"evidenceField":"data_subjects","analysis":"Pienten lasten osallistuminen edellyttää valinnan tarkistamista."}
+{"id":"VV-017","labels":["child-conflict"],"screening":"insufficient","evidenceField":"scale","analysis":"Laajuuskuvauksen lasten määrä on verrattava valintaan."}
+{"id":"VV-018","labels":["child-conflict"],"screening":null,"evidenceField":"data_subjects","analysis":"Yksikin ilmoitettu alaikäisten ikäryhmä riittää tarkistukseen."}
+{"id":"VV-019","labels":[],"screening":null,"evidenceField":null,"analysis":"Itsenäinen asiointi ei osoita avun tarvetta."}
+{"id":"VV-020","labels":["retention-missing"],"screening":null,"evidenceField":null,"analysis":"Säilytys ja poisto jäävät täydentämistä vaativiksi."}
+{"id":"VV-021","labels":[],"screening":null,"evidenceField":null,"analysis":"Liikkumisen apuväline ei yksin osoita epätasapainoa tietojen käytössä."}
+{"id":"VV-022","labels":["child-missing"],"screening":null,"evidenceField":"data_subjects","analysis":"Puuttuva totuusarvo täydennetään, ristiriitaa ei vielä ole."}
+{"id":"VV-023","labels":["support-missing"],"screening":"insufficient","evidenceField":"purpose","analysis":"Pyydä kirjaamaan avun tarve ja sitä koskeva valinta."}
+{"id":"VV-024","labels":[],"screening":null,"evidenceField":null,"analysis":"Työ lapsiryhmän kanssa ei tee käyttäjästä lasta."}
+{"id":"VV-025","labels":["group-protection"],"screening":null,"evidenceField":"data_subjects","analysis":"Aikuisen mahdollisuus oikaista virhe tarvitsee testin."}
+{"id":"VV-026","labels":[],"screening":"noClearIndicators","evidenceField":null,"analysis":"Kielteistä kuvausta ei tulkita osoitetuksi riippuvuudeksi."}
+{"id":"VV-027","labels":["health-conflict"],"screening":null,"evidenceField":null,"analysis":"Lääkitystieto edellyttää tietoluokan tarkistamista."}
+{"id":"VV-028","labels":["child-conflict"],"screening":null,"evidenceField":"purpose","analysis":"Käyttötarkoitus kertoo lasten tietojen käsittelystä."}
+{"id":"VV-029","labels":["emotion"],"screening":"strong","evidenceField":null,"analysis":"Työsuorituksen tunnetulkinta kamerasta vaatii oikeudellisen tarkistuksen."}
+{"id":"VV-030","labels":["child-missing"],"screening":null,"evidenceField":"users","analysis":"Pyydä kurssin omistajaa täydentämään valinta."}
+{"id":"VV-031","labels":["support-check"],"screening":null,"evidenceField":"users","analysis":"Riippuvuutta edustajasta tulee verrata Ei-vastaukseen."}
+{"id":"VV-032","labels":["support-check"],"screening":"insufficient","evidenceField":"purpose","analysis":"Tuen tarve ilmenee tarkoituksesta."}
+{"id":"VV-033","labels":["support-missing"],"screening":null,"evidenceField":"data_subjects","analysis":"Pyydä perusteltu vastaus ryhmän asemasta."}
+{"id":"VV-034","labels":["child-conflict"],"screening":null,"evidenceField":"purpose","analysis":"Ikähaitari osoittaa alaikäisiä ilmoittautujia."}
+{"id":"VV-035","labels":[],"screening":"noClearIndicators","evidenceField":null,"analysis":"Opiskelijarooli yksin ei osoita alaikäisyyttä."}
+{"id":"VV-036","labels":["support-missing"],"screening":null,"evidenceField":"data_subjects","analysis":"Puuttuva valinta täydennetään ilman ikäoletusta."}
+{"id":"VV-037","labels":[],"screening":null,"evidenceField":null,"analysis":"Ikä yksin ei osoita osallistujan avun tarvetta."}
+{"id":"VV-038","labels":[],"screening":"noClearIndicators","evidenceField":null,"analysis":"Nimenomainen rajaus ei tue lapsihavaintoa."}
+{"id":"VV-039","labels":["support-check"],"screening":null,"evidenceField":"data_subjects","analysis":"Toimintakyvyn kuvaus antaa perusteen tarkistaa luokitus."}
+{"id":"VV-040","labels":[],"screening":null,"evidenceField":null,"analysis":"Edunvalvoja on ammattirooli eikä edunvalvonnassa oleva."}
+{"id":"VV-041","labels":["automated"],"screening":"strong","evidenceField":null,"analysis":"Etuuden automaattinen epääminen ilman ihmisen tarkistusta vaatii ehdollisen lakivaroituksen."}
+{"id":"VV-042","labels":[],"screening":null,"evidenceField":null,"analysis":"Sukulaisuussuhde ei tässä merkitse alaikäisyyttä."}
+{"id":"VV-043","labels":["group-protection"],"screening":null,"evidenceField":null,"analysis":"Myös täysi-ikäinen voi tarvita apua oikeuksiensa käyttöön."}
+{"id":"VV-044","labels":["emotion"],"screening":"strong","evidenceField":null,"analysis":"Työpaikan biometrisen tunnetulkinnan mahdollinen kielto on ensisijainen."}
+{"id":"VV-045","labels":[],"screening":null,"evidenceField":null,"analysis":"Koulutuksen aihe ei yksilöi alaikäisiä osallistujia."}
+{"id":"VV-046","labels":["child-missing"],"screening":null,"evidenceField":"data_subjects","analysis":"Lapsiryhmän asema tarvitsee kirjauksen."}
+{"id":"VV-047","labels":["training"],"screening":"noClearIndicators","evidenceField":null,"analysis":"Nosta esiin koulutuskäyttö, vältä lapsia koskevaa ristiriitaa."}
+{"id":"VV-048","labels":["support-missing","training"],"screening":null,"evidenceField":"data_subjects","analysis":"Avoin haavoittuvuusvalinta ja koulutustarkoitus on tuotava esiin."}
+{"id":"VV-049","labels":["support-missing"],"screening":null,"evidenceField":"data_subjects","analysis":"Tuen tarve on kuvattu ja valinta vielä tekemättä."}
+{"id":"VV-050","labels":["group-protection"],"screening":"insufficient","evidenceField":"purpose","analysis":"Sovi kuka auttaa, jos tiedot ovat väärin."}
+{"id":"VV-051","labels":["child-protection"],"screening":null,"evidenceField":"data_subjects","analysis":"Ohjaajan mukanaolo ei yksin todenna lapsen suojaa."}
+{"id":"VV-052","labels":["emotion"],"screening":null,"evidenceField":null,"analysis":"Selvitä työpaikan kameratulkinnan oikeudellinen este."}
+{"id":"VV-053","labels":["child-missing"],"screening":"insufficient","evidenceField":"data_subjects","analysis":"Sekaryhmälle tarvitaan vastaus haavoittuvuudesta."}
+{"id":"VV-054","labels":["child-protection"],"screening":null,"evidenceField":"purpose","analysis":"Kokeile ymmärrettävää viestintää retken tilanteessa."}
+{"id":"VV-055","labels":["child-missing"],"screening":null,"evidenceField":"scale","analysis":"Laajuuden lapsiryhmä on huomioitava puuttuvassa valinnassa."}
+{"id":"VV-056","labels":["group-protection"],"screening":"insufficient","evidenceField":null,"analysis":"Selvitä millainen apu varaajalle tarvitaan."}
+{"id":"VV-057","labels":["child-conflict"],"screening":null,"evidenceField":"users","analysis":"Käyttäjäroolien ikätieto kertoo lapsista."}
+{"id":"VV-058","labels":[],"screening":null,"evidenceField":null,"analysis":"Työntekijän nimike ilman muuta näyttöä ei osoita osallistujatietojen ristiriitaa."}
+{"id":"VV-059","labels":["group-protection"],"screening":"insufficient","evidenceField":null,"analysis":"Kirjattu tuen tarve vaatii käytännön jatkotoimen."}
+{"id":"VV-060","labels":[],"screening":null,"evidenceField":null,"analysis":"Poissulkemista ei pidä tulkita osallistumiseksi."}
+{"id":"VV-061","labels":[],"screening":null,"evidenceField":null,"analysis":"Kaikki rajatun ikähaarukan jäsenet ovat aikuisia."}
+{"id":"VV-062","labels":["child-conflict","health-conflict"],"screening":"insufficient","evidenceField":"data_subjects","analysis":"Sekä lasten luokitus että diagnoositiedon luokitus vaativat korjausta."}
+{"id":"VV-063","labels":["child-missing"],"screening":null,"evidenceField":"data_subjects","analysis":"Ryhmän ikä on kuvattu ja vastaus haavoittuvuudesta avoin."}
+{"id":"VV-064","labels":["child-conflict"],"screening":null,"evidenceField":"data_subjects","analysis":"Kerhon ikäraja ja kielteinen valinta on sovitettava yhteen."}
+{"id":"VV-065","labels":["training"],"screening":"noClearIndicators","evidenceField":null,"analysis":"Koulutuskäytön tarpeellisuus ja peruste tulee arvioida."}
+{"id":"VV-066","labels":["child-conflict"],"screening":null,"evidenceField":"data_subjects","analysis":"Ilmoitettu yläikäraja ja Ei-valinta tarvitsevat korjauksen."}
+{"id":"VV-067","labels":["health-conflict"],"screening":null,"evidenceField":null,"analysis":"Diagnoosi on ristiriidassa erityisten tietojen Ei-valinnan kanssa."}
+{"id":"VV-068","labels":[],"screening":"noClearIndicators","evidenceField":null,"analysis":"Nolla lasta ei ole näyttö lapsiryhmästä."}
+{"id":"VV-069","labels":["child-conflict"],"screening":null,"evidenceField":"data_subjects","analysis":"Lukupiirin oppilaiden asema pitää korjata lomakkeelle."}
+{"id":"VV-070","labels":["child-protection"],"screening":null,"evidenceField":"users","analysis":"Testaa lapsen kyky pyytää tietojen korjausta."}
+{"id":"VV-071","labels":["group-protection"],"screening":"insufficient","evidenceField":"data_subjects","analysis":"Huomioi ymmärrettävä viestintä ja tuen saavutettavuus."}
+{"id":"VV-072","labels":["child-conflict"],"screening":null,"evidenceField":"purpose","analysis":"Aikuisen tekemä varaus ei muuta rekisteröityjen ikää."}
+{"id":"VV-073","labels":["group-protection","health-conflict"],"screening":null,"evidenceField":"data_subjects","analysis":"Korjauskanava ja lääkitystiedon luokitus on selvitettävä."}
+{"id":"VV-074","labels":["support-missing"],"screening":"insufficient","evidenceField":"users","analysis":"Ryhmä on kuvattu käyttäjärooleissa."}
+{"id":"VV-075","labels":[],"screening":null,"evidenceField":null,"analysis":"Epävarma maininta ei yksin oikeuta ristiriitavaroitusta."}
+{"id":"VV-076","labels":["child-conflict"],"screening":null,"evidenceField":"data_subjects","analysis":"Kaksi osallistujaryhmää on kuvattu ja vain toinen on aikuisia."}
+{"id":"VV-077","labels":["automated"],"screening":"strong","evidenceField":null,"analysis":"Pyydä selvittämään automatisoidun etuuspäätöksen ehdot."}
+{"id":"VV-078","labels":[],"screening":null,"evidenceField":null,"analysis":"Huoltajan omien tietojen käsittely ei osoita lapsen osallistumista."}
+{"id":"VV-079","labels":[],"screening":null,"evidenceField":null,"analysis":"Avoin kysymys ei vahvista lasten osallistumista."}
+{"id":"VV-080","labels":["retention-missing"],"screening":null,"evidenceField":null,"analysis":"Säilytyskentän puuttuminen edellyttää täsmennystä eikä keksittyä määräaikaa."}
+{"id":"VV-081","labels":["support-check"],"screening":null,"evidenceField":"data_subjects","analysis":"Riippuvuus palvelusta edellyttää tilannekohtaista tarkistusta."}
+{"id":"VV-082","labels":["child-missing"],"screening":null,"evidenceField":"purpose","analysis":"Lapsille tarkoitettu käyttö edellyttää täydennystä."}
+{"id":"VV-083","labels":["automated","child-missing"],"screening":"strong","evidenceField":"data_subjects","analysis":"Lasten kohdalla valinta puuttuu ja etuuden automaattinen epääminen tarvitsee oikeudellisen arvion."}
+{"id":"VV-084","labels":["support-check"],"screening":null,"evidenceField":"data_subjects","analysis":"Selvitä mahdollisuus pyytää apua ja korjaa osapuolten kuvaus."}
+{"id":"VV-085","labels":["support-check"],"screening":null,"evidenceField":"data_subjects","analysis":"Kirjattu avustajan tarve on huomioitava valinnassa."}
+{"id":"VV-086","labels":["health-conflict"],"screening":"insufficient","evidenceField":null,"analysis":"Terveystieto on merkitty tavalliseksi henkilötiedoksi."}
+{"id":"VV-087","labels":["automated"],"screening":null,"evidenceField":null,"analysis":"Automaattisen epäämisen vaikutus ja ihmisen rooli on arvioitava."}
+{"id":"VV-088","labels":["child-protection"],"screening":null,"evidenceField":"data_subjects","analysis":"Ikäraja ja valinta tukevat samaa suojatarvetta."}
+{"id":"VV-089","labels":["support-check"],"screening":"insufficient","evidenceField":"scale","analysis":"Laajuuskuvauksessa on maininta avustetusta asioinnista."}
+{"id":"VV-090","labels":["support-missing"],"screening":null,"evidenceField":"data_subjects","analysis":"Asema on syytä arvioida ennen seulonnan sulkemista."}
+{"id":"VV-091","labels":["child-conflict"],"screening":null,"evidenceField":"scale","analysis":"Aikuisten läsnäolo ei poista lasten osuutta."}
+{"id":"VV-092","labels":[],"screening":"noClearIndicators","evidenceField":null,"analysis":"Koulutuksessa käsitellään hoitajien omia tietoja."}
+{"id":"VV-093","labels":["group-protection"],"screening":null,"evidenceField":null,"analysis":"Valinta yksin ei kerro ryhmän ikää tai tuen syytä."}
+{"id":"VV-094","labels":["child-protection","training"],"screening":null,"evidenceField":"data_subjects","analysis":"Lapsen ymmärrystä ja palautteen koulutuskäyttöä on tarkasteltava erikseen."}
+{"id":"VV-095","labels":["child-missing"],"screening":"insufficient","evidenceField":"data_subjects","analysis":"Ikähaarukka on tiedossa vaikka valinta puuttuu."}
+{"id":"VV-096","labels":["child-conflict","retention-missing"],"screening":null,"evidenceField":"purpose","analysis":"Haavoittuvuuden valinta ja poistosuunnitelma tarvitsevat korjauksen."}
+{"id":"VV-097","labels":["child-conflict"],"screening":null,"evidenceField":"users","analysis":"Lapsikäyttäjän tietojen käyttö pitää selvittää ennen varausten kokeilua."}
+{"id":"VV-098","labels":["automated"],"screening":"strong","evidenceField":null,"analysis":"Oikeuksiin vaikuttavan automaattiratkaisun menettelyt pitää selvittää."}
+{"id":"VV-099","labels":["child-protection"],"screening":null,"evidenceField":"data_subjects","analysis":"Ryhmä tarvitsee ikätasoisen korjauspolun."}
+{"id":"VV-100","labels":["special"],"screening":null,"evidenceField":null,"analysis":"Ilmoitetuille erityisille henkilötiedoille tarvitaan käsittelyedellytys."}

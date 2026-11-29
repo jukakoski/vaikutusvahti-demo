@@ -1,0 +1,10 @@
+{
+  "version": 1,
+  "author": "Codex",
+  "cases": 100,
+  "confidence": 0.95,
+  "minimumExactLowerBound": 0.90,
+  "minimumCoverage": 1,
+  "criticalLabels": ["child-conflict", "support-check", "health-conflict", "emotion", "automated"],
+  "maximumCriticalMisses": 0
+}
