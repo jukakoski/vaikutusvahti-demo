@@ -1,3 +1,4 @@
+import { childEvidenceField, participantTags } from './participants.ts'
 import { makeProfile, signals, type Profile } from './profile.ts'
 export { signals } from './profile.ts'
 import { screenProfile, screeningTitles, type Screening } from './screening.ts'
@@ -5,13 +6,19 @@ import type { Usage, RunTiming } from './assessment-events.ts'
 import { fields, supplied, type Idea, type Key, type Stage } from './case.ts'
 import { sources, type SourceId } from './sources.ts'
 
-export type Kind = 'Lakivaroitus' | 'Mahdollinen riski' | 'Puuttuva tieto' | 'Tarkistettava'
+export type Kind =
+  | 'Lakivaroitus'
+  | 'Mahdollinen riski'
+  | 'Puuttuva tieto'
+  | 'Tarkistettava'
+  | 'Ristiriita'
 export type Finding = {
   id: string
   kind: Kind
   title: string
   detail: string
   field: Key
+  relatedField?: Key
   source: SourceId
   role: string
   task: string
@@ -112,9 +119,77 @@ export function warnings(idea: Idea): Finding[] {
     )
   return items
 }
+export function participantFinding(
+  idea: Idea,
+  stage: Stage,
+  tags: readonly string[] = participantTags(idea),
+): Finding | undefined {
+  const relatedField = childEvidenceField(tags)
+  const selected = idea.vulnerable_data_subjects
+  const field = 'vulnerable_data_subjects'
+  if (relatedField && selected !== true) {
+    const conflict = selected === false
+    return {
+      ...row(
+        conflict ? 'children-conflict' : 'children-unset',
+        conflict ? 'Ristiriita' : 'Puuttuva tieto',
+        conflict
+          ? 'Lasten osallistuminen ja Ei-valinta ovat ristiriidassa'
+          : 'Lasten osallistuminen edellyttää haavoittuvuuden merkitsemistä',
+        'Kohta ”' +
+          fields.find(([k]) => k === relatedField)![1] +
+          '” viittaa lasten osallistumiseen. Kentässä ”Haavoittuvassa asemassa olevia” on ' +
+          (conflict ? 'valittu Ei.' : 'valitsematta Kyllä tai Ei.'),
+        field,
+        'transparency',
+        'Prosessivastaava',
+        'Jos lasten henkilötietoja käsitellään, valitse Kyllä. Jos kuvaus koskee vain aikuisia, täsmennä osallistujien kuvaus. Aja arvio uudelleen.',
+      ),
+      relatedField,
+    }
+  }
+  if (selected !== true) return
+  const group = relatedField ? 'Lapsi' : 'Haavoittuvassa asemassa oleva henkilö'
+  const task = {
+    intake: relatedField
+      ? 'Kuvaa, miten lapselle kerrotaan hänen tietojensa käytöstä ja keneltä hän saa apua virheen korjaamiseen.'
+      : 'Täsmennä, ketkä tarvitsevat tukea, missä tilanteessa ja keneltä he saavat apua tietojensa tarkistamiseen.',
+    screen:
+      'Kirjaa, miten ryhmän asema vaikuttaa haitan vakavuuteen ja mahdollisuuteen hakea oikaisua. Punnitse myös käsittelyn tarkoitus ja laajuus DPIA-seulonnassa.',
+    risk: relatedField
+      ? 'Kokeile lapsen ikätasoon sopivalla esimerkillä, löytääkö hän avun ja pystyykö hän pyytämään virheen korjaamista. Kirjaa tulos ja jäljelle jäävä haitta.'
+      : 'Testaa avustetun asioinnin polku kuvitteellisella virhetilanteella. Kirjaa, saako henkilö apua virheen korjaamiseen ajoissa.',
+  }
+  return {
+    ...row(
+      'vulnerable-group',
+      'Mahdollinen riski',
+      relatedField
+        ? 'Varmista, että lapsi ymmärtää tietojensa käytön'
+        : 'Selvitä haavoittuvan ryhmän tuen tarve',
+      'Haavoittuvassa asemassa olevia on merkitty Kyllä. ' +
+        group +
+        ' voi jäädä ilman apua, jos hän ei ymmärrä, miten tietoja käytetään tai miten virheen voi korjata.',
+      field,
+      'transparency',
+      stage === 'screen' ? 'Rekisterinpitäjä' : 'Palvelun omistaja',
+      task[stage],
+    ),
+    relatedField,
+  }
+}
+export function needsAttention(f: Finding) {
+  return (
+    f.kind === 'Lakivaroitus' ||
+    f.kind === 'Ristiriita' ||
+    (f.field === 'vulnerable_data_subjects' && !f.id.startsWith('field-'))
+  )
+}
 export function assess(idea: Idea, stage: Stage, profile?: Profile): Finding[] {
   const s = signals(idea),
     items = warnings(idea)
+  const participant = participantFinding(idea, stage, profile?.concepts)
+  if (participant) items.push(participant)
   const add = (...args: Parameters<typeof row>) => items.push(row(...args))
   if (stage === 'intake') {
     for (const [key, label] of fields) {

@@ -14,6 +14,7 @@ const anchors: Record<SourceId, string[]> = {
   retention: [gdpr(5)],
   sensitive: [gdpr(9)],
   automated: [gdpr(22)],
+  transparency: [gdpr(12)],
   dpia: [gdpr(35)],
   measures: [gdpr(32), gdpr(35)],
   residual: [gdpr(36)],
@@ -87,6 +88,7 @@ export function searchIndex(index: Index, idea: Idea, stage: Stage, rows: Findin
   }
   return selected.map((d) => {
     const paragraphs = d.text.split(/(?<=[.!?;])\s+/).filter((t) => t.length > 30)
+    if (d.id === gdpr(12)) words.add('lapse')
     if (d.id === 'eu:02024R1689-20260727:5') words.add('tunte')
     const best = paragraphs
       .map((t) => ({ t, score: rank(t, words) }))

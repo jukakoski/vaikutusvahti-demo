@@ -1,3 +1,4 @@
+import { childEvidenceField } from './participants.ts'
 import { fields, type Key } from './case.ts'
 import type { Profile } from './profile.ts'
 
@@ -56,20 +57,30 @@ export function screenProfile(profile: Profile): Screening {
     strong.push(
       'Kuvauksessa yhdistyvät yleisölle avoimen alueen järjestelmällinen valvonta ja laajamittainen käsittely.',
     )
+  const childField = childEvidenceField(concepts)
+  if (childField && !yes('vulnerable_data_subjects')) {
+    reasons.push(
+      states.get('vulnerable_data_subjects') === 'no'
+        ? 'Osallistujien kuvaus viittaa lapsiin, mutta haavoittuvuutta koskeva valinta on Ei. Tarkista ristiriita ennen ratkaisun kirjaamista.'
+        : 'Osallistujien kuvaus viittaa lapsiin. Haavoittuvuutta koskeva valinta puuttuu.',
+    )
+    if (!clarify.includes('Haavoittuvassa asemassa olevia'))
+      clarify.push('Haavoittuvassa asemassa olevia')
+  } else if (yes('vulnerable_data_subjects')) {
+    reasons.push(
+      'Haavoittuvassa asemassa olevia on merkitty Kyllä. Arvioi, miten helposti henkilö tunnistaa itseensä kohdistuvan haitan ja saa siihen apua.',
+    )
+  }
   if (strong.length)
     return {
       level: 'strong',
-      reasons: strong,
+      reasons: [...strong, ...reasons],
       clarify,
       next: 'Rekisterinpitäjä selvittää mahdollisen käsittelyesteen ja valmistelee vaikutustenarvioinnin ennen suunniteltua käsittelyä, jos valmistelu jatkuu.',
     }
   if (sensitive || signals.healthData)
     reasons.push(
       'Kuvauksessa on viite erityisten tai terveystietojen käsittelyyn. Arvion kannalta ratkaisevat käyttötapa ja laajuus.',
-    )
-  if (yes('vulnerable_data_subjects'))
-    reasons.push(
-      'Rekisteröidyt on merkitty haavoittuvassa asemassa oleviksi. Selvitä heihin kohdistuvat vaikutukset.',
     )
   if (yes('automated_decision_making'))
     reasons.push(

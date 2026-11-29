@@ -1,3 +1,4 @@
+import { participantFinding } from '../src/review'
 import { FieldHelp, HelpProvider } from './field-help'
 import { Minus, Plus } from 'lucide-react'
 import { fields, groups, supplied, type Idea, type Key } from '../src/case'
@@ -9,6 +10,7 @@ export default function Editor({
   idea: Idea
   onChange: (key: Key, value: Idea[Key]) => void
 }) {
+  const participant = participantFinding(idea, 'intake')
   return (
     <HelpProvider delayDuration={250}>
       {groups.map((title, g) => {
@@ -41,7 +43,16 @@ export default function Editor({
                 )
                 if (type === 'boolean')
                   return (
-                    <fieldset key={key} className="field" aria-labelledby={key + '-caption'}>
+                    <fieldset
+                      key={key}
+                      className="field"
+                      aria-labelledby={key + '-caption'}
+                      aria-describedby={
+                        key === 'vulnerable_data_subjects' && participant
+                          ? 'participant-note'
+                          : undefined
+                      }
+                    >
                       <legend>{heading}</legend>
                       <div className="segments">
                         {[
@@ -61,6 +72,21 @@ export default function Editor({
                           </label>
                         ))}
                       </div>
+                      {key === 'vulnerable_data_subjects' && participant && (
+                        <p id="participant-note" className="participant-note">
+                          <strong>
+                            {participant.kind === 'Ristiriita'
+                              ? 'Tarkista ristiriita'
+                              : participant.kind === 'Puuttuva tieto'
+                                ? 'Täydennä valinta'
+                                : 'Huomio arvioinnissa'}
+                          </strong>
+                          {' · '}
+                          {participant.id === 'vulnerable-group'
+                            ? participant.title
+                            : participant.detail + ' ' + participant.task}
+                        </p>
+                      )}
                     </fieldset>
                   )
                 if (type === 'list') {

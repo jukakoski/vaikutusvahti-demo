@@ -1,5 +1,6 @@
 // Only the finite values produced here may cross the hosted application's boundary.
 import { fields, supplied, type Idea } from './case.ts'
+import { participantFields, participantTags, type ParticipantTag } from './participants.ts'
 import { examples } from './examples.ts'
 export function signals(idea: Idea) {
   const context = [
@@ -33,14 +34,26 @@ const concepts = {
   surveillance: ['Henkilöiden seuranta', /seuran|valvon|kamer|tarkkai/i],
   health: ['Sosiaali- tai terveyspalvelu', /potila|kotiho|tervey|hoitaja|lääkär/i],
   worker: ['Työelämän henkilötiedot', /työntekij|henkilöstö|työpaik|työvuoro/i],
-  children: ['Lapsia tai oppilaita', /koululai|oppilaa|alaikäi|lapsi|lasten/i],
   identifier: ['Yksilöivä tunniste', /tunnist|numero|sähköpost/i],
   voice: ['Ääni tai sanelu', /sanel|äänit|ääni/i],
   access: ['Tietojen näkyvyys', /käyttöoike|näkyvyy|salassap|pääsy/i],
 } as const
 export type Concept =
-  keyof typeof concepts | 'largeScope' | 'publicMonitoring' | 'qualifiedRisk' | 'significantEffect'
-const additionalConcepts = ['largeScope', 'publicMonitoring', 'qualifiedRisk', 'significantEffect']
+  | keyof typeof concepts
+  | ParticipantTag
+  | 'children'
+  | 'largeScope'
+  | 'publicMonitoring'
+  | 'qualifiedRisk'
+  | 'significantEffect'
+const additionalConcepts = [
+  ...participantFields.map(([tag]) => tag),
+  'children',
+  'largeScope',
+  'publicMonitoring',
+  'qualifiedRisk',
+  'significantEffect',
+]
 export function conceptTags(idea: Idea): Concept[] {
   const text = Object.values(idea)
     .flat()
@@ -49,6 +62,7 @@ export function conceptTags(idea: Idea): Concept[] {
   const tags: Concept[] = (Object.keys(concepts) as (keyof typeof concepts)[]).filter((key) =>
     concepts[key][1].test(text),
   )
+  tags.push(...participantTags(idea))
   const scope = idea.scale ?? ''
   if (/laajamittai/i.test(scope) && !/\bei\b|rajattu|selvitetään|avoinna|\?/i.test(scope))
     tags.push('largeScope')

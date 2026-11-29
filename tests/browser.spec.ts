@@ -455,3 +455,33 @@ test('Kaikki kenttäohjeet avautuvat hiirellä, näppäimistöllä tai kosketuks
     await phone.close()
   }
 })
+
+test('Lapsia koskeva ristiriita ohjaa mobiilissa oikeaan valintaan ja uuteen arvioon', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.goto('/')
+  await page.getByRole('textbox', { name: 'Rekisteröidyt 1' }).fill('Kerhon lapset')
+  const group = page.getByRole('group', { name: 'Haavoittuvassa asemassa olevia Totuusarvo' })
+  await expect(group).toContainText('Tarkista ristiriita')
+  await expect(group.getByRole('radio', { name: 'Ei', exact: true })).toBeChecked()
+  async function runAndShow() {
+    await page.getByRole('button', { name: /Avaa AI-avustaja/ }).click()
+    await rules(page)
+    await page.getByRole('button', { name: 'Näytä arvioinnin tulos' }).click()
+  }
+  await runAndShow()
+  const attention = page.getByRole('region', { name: 'Huomiota vaativat kohdat' })
+  await expect(attention).toContainText('Lasten osallistuminen ja Ei-valinta ovat ristiriidassa')
+  await expect(attention).toContainText('Prosessivastaava')
+  await expect(attention.getByRole('link', { name: /GDPR/ })).toHaveAttribute('href', /#art_12$/)
+  await attention.getByRole('button', { name: /Siirry kenttään/ }).click()
+  await expect(group.getByRole('radio', { name: 'Ei', exact: true })).toBeFocused()
+  await group.getByText('Kyllä', { exact: true }).click()
+  await expect(group).not.toContainText('Tarkista ristiriita')
+  await expect(tab(page, 0)).toContainText('Arvio vanhentunut')
+  await runAndShow()
+  await expect(attention).toContainText('Varmista, että lapsi ymmärtää')
+  await expect(attention).toContainText('keneltä hän saa apua')
+  await expect(attention).not.toContainText('ristiriidassa')
+})

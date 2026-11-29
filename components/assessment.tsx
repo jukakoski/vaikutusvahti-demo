@@ -2,7 +2,7 @@ import { screeningTitles, type Screening } from '../src/screening'
 import { UsageSummary, formatDuration } from './run-status'
 import { sources } from '../src/sources'
 import { fields, supplied, stages, type Idea, type Stage } from '../src/case'
-import type { Finding, Result } from '../src/review'
+import { needsAttention, type Finding, type Result } from '../src/review'
 export type Review = { role: string; reason: string; time: string }
 export type Run = { rev: number; result: Result; review?: Review; manualMinutes?: string }
 export type Runs = Partial<Record<Stage, Run>>
@@ -59,7 +59,11 @@ export function FindingCard({ f, result }: { f: Finding; result: Result }) {
         <b>{f.role}</b> · {f.task}
       </p>
       <div className="citation">
-        Lomake · {fields.find((x) => x[0] === f.field)?.[1]}
+        Lomake ·{' '}
+        {[f.relatedField, f.field]
+          .filter(Boolean)
+          .map((key) => fields.find((x) => x[0] === key)?.[1])
+          .join(' ja ')}
         <br />
         <Source id={f.source} />
         {refs.map((r) => (
@@ -77,7 +81,14 @@ export function FindingCard({ f, result }: { f: Finding; result: Result }) {
     </article>
   )
 }
-export function Results({ result }: { result: Result }) {
+export function Results({
+  result,
+  openField,
+}: {
+  result: Result
+  openField: (field: Finding['field']) => void
+}) {
+  const attention = result.findings.filter(needsAttention)
   const gaps = result.findings.filter(
     (f) => f.kind === 'Puuttuva tieto' && f.id.startsWith('field-'),
   )
@@ -86,6 +97,19 @@ export function Results({ result }: { result: Result }) {
       <p className="meta">
         {result.mode} · {result.library}
       </p>
+      {attention.length > 0 && (
+        <section className="attention-list" aria-label="Huomiota vaativat kohdat">
+          <h3>Huomiota vaativat kohdat</h3>
+          {attention.map((f) => (
+            <div key={f.id}>
+              <FindingCard f={f} result={result} />
+              <button className="secondary" onClick={() => openField(f.field)}>
+                Siirry kenttään · {fields.find(([key]) => key === f.field)?.[1]}
+              </button>
+            </div>
+          ))}
+        </section>
+      )}
       {result.ai && (
         <div className="model-text">
           <h3>AI-avustajan arvio ideasta</h3>
@@ -137,7 +161,12 @@ export function Results({ result }: { result: Result }) {
       )}
       <div className="findings">
         {result.findings
-          .filter((f) => !gaps.includes(f) && !(result.screening && f.id === 'threshold'))
+          .filter(
+            (f) =>
+              !needsAttention(f) &&
+              !gaps.includes(f) &&
+              !(result.screening && f.id === 'threshold'),
+          )
           .map((f) => (
             <FindingCard key={f.id} f={f} result={result} />
           ))}
@@ -147,10 +176,15 @@ export function Results({ result }: { result: Result }) {
 }
 function PrintResult({ result }: { result: Result }) {
   const gaps = result.findings.filter(
-    (f) => f.kind === 'Puuttuva tieto' && !(result.screening && f.id === 'threshold'),
+    (f) =>
+      f.kind === 'Puuttuva tieto' &&
+      !needsAttention(f) &&
+      !(result.screening && f.id === 'threshold'),
   )
   const followups = result.findings.filter(
-    (f) => f.kind !== 'Puuttuva tieto' && !(result.screening && f.id === 'threshold'),
+    (f) =>
+      (f.kind !== 'Puuttuva tieto' || needsAttention(f)) &&
+      !(result.screening && f.id === 'threshold'),
   )
   const localRefs = [...new Set(result.references.map((r) => 'Liite ' + r.doc + ', s. ' + r.page))]
   return (
@@ -184,6 +218,7 @@ function PrintResult({ result }: { result: Result }) {
             <b>
               {f.kind} · {f.title}.
             </b>{' '}
+            {needsAttention(f) && f.detail + ' '}
             {f.role} · {f.task} <Source id={f.source} />
           </li>
         ))}

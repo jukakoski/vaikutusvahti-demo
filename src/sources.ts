@@ -24,6 +24,10 @@ export const sources = {
     '22(1–4) art.',
     'Selvitä yksinomaan automaattisen, oikeusvaikutuksia tuottavan tai yhtä merkittävän ratkaisun edellytykset, poikkeukset ja suojatoimet.',
   ),
+  transparency: article(
+    '12(1–2) art.',
+    'Anna tiedot ymmärrettävästi ja auta rekisteröityä käyttämään oikeuksiaan. Huomioi erityisesti lapselle suunnatun viestinnän selkeys.',
+  ),
   dpia: article(
     '35(1), 35(3), 35(7) art.',
     'Todennäköisesti korkean riskin käsittely edellyttää vaikutustenarviointia etukäteen. Laajamittainen erityisten tietojen käsittely kuuluu nimenomaisiin tilanteisiin.',

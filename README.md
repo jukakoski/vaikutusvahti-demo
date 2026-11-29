@@ -51,7 +51,7 @@ docker compose up -d --build --wait
 
 Ohjaa oma HTTPS-välityspalvelin web-palvelun porttiin 3000 ja välitä alkuperäinen Host sekä X-Forwarded-Proto. Osoita domainin DNS välityspalvelimeen. Vaihtoehtoisesti asennus voi hoitaa varmenteen itse. Anna tällöin asetuskomennolle lisäksi `--own-proxy` ja ohjaa domainin portit 80 ja 443 tälle koneelle. UpCloudin demopalvelin käyttää alla kuvattua automaattista julkaisua.
 
-RAG-palvelu on sisäverkossa. Mukana tulee 16 virallisen lainkohdan aloitusindeksi. Muodosta verkkodemon laajempi indeksi julkisista lähteistä alla olevilla komennoilla Python-riippuvuuksien asennuksen jälkeen. Komento lukee seitsemän julkista verkko-osoitetta ja 12 säädöstä. Sovellus näyttää verkko-ohjeista lähteen ja otsikon. Anna lähdehakukontille indeksitiedoston lukuoikeus.
+RAG-palvelu on sisäverkossa. Mukana tulee 17 virallisen lainkohdan aloitusindeksi. Muodosta verkkodemon laajempi indeksi julkisista lähteistä alla olevilla komennoilla Python-riippuvuuksien asennuksen jälkeen. Komento lukee seitsemän julkista verkko-osoitetta ja 12 säädöstä. Sovellus näyttää verkko-ohjeista lähteen ja otsikon. Anna lähdehakukontille indeksitiedoston lukuoikeus.
 
 ```sh
 python3 scripts/index-sources.py --public-only --output rag-index/index.json

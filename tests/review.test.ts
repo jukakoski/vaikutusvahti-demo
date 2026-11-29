@@ -110,3 +110,81 @@ test('Välilehden varoitus säilyy myös arvioinnin valmistuttua', async () => {
   assert.equal(stageNotice('screen', localResult(examples[0], 'screen')).warning, false)
   assert.equal(stageNotice('risk', localResult(examples[2], 'risk')).warning, true)
 })
+
+test('Lapsia koskeva havainto seuraa kenttää, vastausta ja arvioinnin vaihetta', async () => {
+  const { makeProfile, fromProfile } = await import('../src/profile.ts')
+  const { participantFinding } = await import('../src/review.ts')
+  const { screenProfile } = await import('../src/screening.ts')
+  const { modelInput } = await import('../server/provider.ts')
+  const idea = { ...examples[0], data_subjects: ['Lapset ja aikuiset', 'OMA-TESTIMERKKI'] }
+  for (const [value, expected] of [
+    [false, 'Ristiriita'],
+    [undefined, 'Puuttuva tieto'],
+    [true, 'Mahdollinen riski'],
+  ] as const) {
+    const entry = { ...idea, vulnerable_data_subjects: value }
+    const profile = makeProfile(entry)
+    for (const stage of ['intake', 'screen', 'risk'] as const) {
+      const finding = participantFinding(entry, stage)!
+      assert.equal(finding.kind, expected)
+      assert.equal(finding.relatedField, 'data_subjects')
+      assert.equal(finding.field, 'vulnerable_data_subjects')
+      assert.equal(finding.source, 'transparency')
+      assert.ok(assess(fromProfile(profile), stage, profile).some((f) => f.id === finding.id))
+      const payload = modelInput(entry, assess(entry, stage), profile)
+      assert.equal(payload.attention[0].task, finding.task)
+      assert.ok(!JSON.stringify(payload).includes('OMA-TESTIMERKKI'))
+    }
+    assert.equal(screenProfile(profile).level, 'insufficient')
+    assert.equal(entry.vulnerable_data_subjects, value)
+  }
+  const general = participantFinding({ vulnerable_data_subjects: true }, 'intake')!
+  assert.equal(general.relatedField, undefined)
+  assert.doesNotMatch(general.detail + general.task, /laps/i)
+  assert.notEqual(
+    participantFinding({ ...idea, vulnerable_data_subjects: true }, 'intake')?.task,
+    participantFinding({ ...idea, vulnerable_data_subjects: true }, 'risk')?.task,
+  )
+  const strong = screenProfile(
+    makeProfile({ ...examples[2], data_subjects: ['Lapset'], vulnerable_data_subjects: false }),
+  )
+  assert.equal(strong.level, 'strong')
+  assert.match(strong.reasons.join(' '), /ristiriita/)
+})
+test('Osallistujien luokitus erottaa esimerkit, roolit, ikärajat ja kiellot', async () => {
+  const { participantTags } = await import('../src/participants.ts')
+  for (const text of [
+    'Lapsia',
+    'Lasten huoltajat ja lapset',
+    'Alaikäiset varaajat',
+    'Alakoululaiset',
+    '7–12-vuotiaat',
+    'Alle 18-vuotiaat',
+  ])
+    assert.deepEqual(participantTags({ data_subjects: [text] }), ['childSubjects'])
+  assert.deepEqual(participantTags({ users: ['Lapset'] }), ['childUsers'])
+  assert.deepEqual(participantTags({ purpose: 'Työpajaan osallistuu myös lapsia.' }), [
+    'childPurpose',
+  ])
+  assert.deepEqual(participantTags({ scale: 'Kaudessa noin 12 lasta.' }), ['childScale'])
+  for (const text of [
+    'Ei lapsia',
+    '0 lasta',
+    'Lapset eivät osallistu',
+    'Lasten huoltajat',
+    'Aikuiset lapset',
+    '18–22-vuotiaat',
+    'Aikuisopiskelijat',
+    'Osallistuuko lapsia?',
+    'Lasten kanssa työskentelevät aikuiset',
+  ])
+    assert.deepEqual(participantTags({ data_subjects: [text] }), [])
+  assert.deepEqual(
+    participantTags({
+      purpose: 'Kouluttaa aikuisia lasten oikeuksista.',
+      open_questions: ['Onko lapsia?'],
+      service_name: 'Lasten maailma',
+    }),
+    [],
+  )
+})

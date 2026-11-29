@@ -43,7 +43,7 @@ test('RAG-service retrieves exact public provisions without model credentials', 
   request,
 }) => {
   const base = 'http://127.0.0.1:18186'
-  expect((await (await request.get(base + '/healthz')).json()).documents).toBe(16)
+  expect((await (await request.get(base + '/healthz')).json()).documents).toBe(17)
   const response = await request.post(base + '/search', {
     data: { stage: 'screen', profile: makeProfile(examples[1]) },
   })
@@ -54,4 +54,20 @@ test('RAG-service retrieves exact public provisions without model credentials', 
       (h: { url: string; excerpt: string }) => h.url.endsWith('#art_5') && h.excerpt.length > 30,
     ),
   ).toBe(true)
+})
+
+test('RAG hakee lapsia koskevaan ristiriitaan 12 artiklan lapselle ymmärrettävästä viestinnästä', async ({
+  request,
+}) => {
+  const response = await request.post('http://127.0.0.1:18186/search', {
+    data: {
+      stage: 'intake',
+      profile: makeProfile({ data_subjects: ['Lapsia'], vulnerable_data_subjects: false }),
+    },
+  })
+  expect(response.ok()).toBe(true)
+  const hits: { topic: string; url: string; excerpt: string }[] = await response.json()
+  const source = hits.find((h) => h.topic === 'transparency')
+  expect(source?.url).toMatch(/#art_12$/)
+  expect(source?.excerpt).toMatch(/lapselle/)
 })

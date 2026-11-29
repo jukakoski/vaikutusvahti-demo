@@ -11,6 +11,7 @@ const topics: Record<SourceId, string[]> = {
   retention: ['tietosuoja', 'tiedonhallin', 'dokumen'],
   sensitive: ['henkilötieto', 'potila', 'soveltumis'],
   automated: ['päätöksente', 'ihmiskeskei', 'automaattis'],
+  transparency: ['laps', 'haavoittuv', 'ymmärrettäv', 'saavutettav'],
   dpia: ['vaikutustenarvio', 'riski', 'arvioi'],
   residual: ['riskien', 'vastuu', 'riskit'],
   measures: ['tietotur', 'laadu', 'virhee'],

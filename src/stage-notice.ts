@@ -11,6 +11,8 @@ export function stageNotice(stage: Stage, result: Result) {
   if (stage === 'screen' && screening?.level === 'strong')
     issues.push('Selvät viitteet DPIA:n tarpeesta')
   if (legal) issues.push('Lakivaroitus')
+  if (findings.some((f) => f.kind === 'Ristiriita')) issues.push('Ristiriita lähtötiedoissa')
+  else if (findings.some((f) => f.id === 'vulnerable-group')) issues.push('Haavoittuva ryhmä')
   if (stage === 'intake' && gaps)
     issues.push(gaps === 1 ? '1 pakollinen tieto puuttuu' : gaps + ' pakollista tietoa puuttuu')
   if (stage === 'screen' && screening?.level === 'insufficient') issues.push('DPIA-tarve avoin')

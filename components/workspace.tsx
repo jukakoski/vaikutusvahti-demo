@@ -89,6 +89,22 @@ export default function Workspace() {
     missing = fields.filter(([key]) => !supplied(idea[key])),
     count = fields.length - missing.length
   const printable = order.some((s) => runs[s]?.rev === rev && runs[s]?.review)
+  function openField(field: Key) {
+    setMobileView('form')
+    requestAnimationFrame(() => {
+      const candidates = document.querySelectorAll<HTMLInputElement | HTMLTextAreaElement>(
+        `.editor-lock [name="${field}"], .editor-lock [id="${field}"]`,
+      )
+      const control = Array.from(candidates).find(
+        (el) => el.type !== 'radio' || (el as HTMLInputElement).checked,
+      )
+      if (!control) return
+      const group = control.closest('details')
+      if (group) group.open = true
+      control.scrollIntoView({ block: 'center' })
+      control.focus({ preventScroll: true })
+    })
+  }
   function advance() {
     version.current++
     setRev(version.current)
@@ -440,7 +456,7 @@ export default function Workspace() {
                             tiedoilla.
                           </p>
                         ) : (
-                          <Results result={r.result} />
+                          <Results result={r.result} openField={openField} />
                         )}
                       </section>
                     )}
