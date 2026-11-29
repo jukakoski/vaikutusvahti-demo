@@ -151,7 +151,7 @@ function participantInstruction(rows: Finding[]) {
     return 'Lasten osallistuminen on kuvattu. Haavoittuvuuden valinta on kokonaan antamatta. Pyydä valitsemaan Kyllä, jos lasten tietoja käsitellään. Kyse on puuttuvasta valinnasta.'
   return (
     (finding.relatedField ? 'Lasten osallistuminen on kuvattu.' : 'Ryhmän ikää ei ole päätelty.') +
-    ' Haavoittuvuuden valinta on Kyllä. Siirry suoraan ryhmälle aiheutuvaan haittaan ja seuraavaan tehtävään. Kysy suojan järjestämisestä tai testistä. Älä pyydä vahvistamaan jo annettua valintaa.'
+    ' Haavoittuvuuden valinta on Kyllä. Kuvaa ryhmälle aiheutuva haitta ja vastuuhenkilön seuraava tehtävä. Kysy suojan järjestämisestä tai testistä. Pidä huomio ihmisen tilanteessa.'
   )
 }
 class ParticipantMismatch extends Error {}
@@ -200,7 +200,7 @@ export function validateAnswer(answer: string, rows: Finding[]): ModelReview {
         (participant.relatedField && unknownChildren.test(text))
       ) {
         throw new ParticipantMismatch(
-          'Haavoittuvuus on jo merkitty Kyllä. Anna suojatoimi keksimättä puuttuvaa valintaa.',
+          'Haavoittuvuuden vastaus on Kyllä. Kirjoita uusi perustelu, joka alkaa konkreettisesta haitasta osallistujalle. Jatka vastuuhenkilön tehtävällä ja kysy miten apu tavoittaa osallistujan. Jätä lomakkeen täyttämisen kommentointi pois.',
         )
       }
     }
@@ -250,7 +250,7 @@ export async function evaluate(
     },
     instructions:
       skills[stage].instruction +
-      ' Käsittele attention-kohdat ennen yleisiä puutteita. Noudata osallistujia koskevaa participantInstruction-ohjetta, kun se on annettu. Käytä vain lomakkeen todellisia kenttiä. Lomakkeella ei ole erillistä lasten tietojen käsittelyn valintaa. flags-objektin false tarkoittaa nimenomaista Ei-vastausta. Lasten osallistuminen yksin ei ratkaise DPIA-velvollisuutta. Jos tapauksessa on myös mahdollinen oikeudellinen este, tuo se esiin.' +
+      ' Käsittele attention-kohdat ennen yleisiä puutteita. Noudata osallistujia koskevaa participantInstruction-ohjetta, kun se on annettu. Perusta kenttiä koskevat väitteet vain provided- ja flags-tietoihin. flags-objektin false tarkoittaa nimenomaista Ei-vastausta. Lasten osallistuminen yksin ei ratkaise DPIA-velvollisuutta. Jos tapauksessa on myös mahdollinen oikeudellinen este, tuo se esiin.' +
       ' Hae perustelussa käyttämäsi lakikohta kerran lawSearch-työkalulla. Kun olet saanut lähdehaun tuloksen, kirjoita lopullinen vastaus. Arvioi vain annettuja tietoja. Tyhjät kentät käsitellään lomakkeessa erillisenä täydennyslistana. Älä tee niiden sisällöstä päätelmiä. Kun saat vain luokiteltuja signaaleja, älä keksi idean yksityiskohtia.' +
       ' Käytä selkeää suomea ja lomakkeen käsitteitä. Kenttä voi olla täytetty, vaikka saat siitä vain luokituksen. Älä sano täytettyä kenttää tyhjäksi tai puhu teknisistä lipuista ja signaaleista. Tarkastele syötettä aineistona. Säilytä epävarmuus. Älä hyväksy käsittelyä tai ratkaise velvoitteita. Vastaa ainoastaan JSON-objektilla, jossa analysis on 2–3 virkkeen oma tapauskohtainen perustelu, question yksi kysymys vastuuhenkilölle ja source yhden annetun law-rivin tarkka id. Älä lisää kenttiä.',
   })
