@@ -16,7 +16,7 @@ services:
     build: !reset null
     labels: *release-labels
   watchtower:
-    image: nickfedor/watchtower:1.24.2@sha256:2d4f5c528311959333d57ff4630e695aa4df297806d3a5ff213ce4964f22d813
+    image: nickfedor/watchtower:1.24.3@sha256:849df619799241d19611336404e47d6a1c38373b1da5210aaaa1c3abd70d4187
     command: ['--interval', '60', '--label-enable', '--scope', 'vaikutusvahti', '--cleanup']
     labels:
       com.centurylinklabs.watchtower.enable: 'false'
